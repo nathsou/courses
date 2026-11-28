@@ -40,7 +40,7 @@
     });
     scene.addMesh(mesh, true);
     const eq = Array.from({ length: 129 }, (_, k) => [1.003 * Math.cos((2 * Math.PI * k) / 128), 1.003 * Math.sin((2 * Math.PI * k) / 128), 0] as [number, number, number]);
-    scene.addLine(eq, [1, 1, 1]);
+    scene.addLine(eq, [0.1, 0.1, 0.1]);
     scene.addLine([[0, 0, -1.6], [0, 0, 1.6]], [0.5, 0.5, 0.5]);
   }
 </script>
@@ -54,7 +54,7 @@
     {/if}
   {/snippet}
   <View3D {build} {version} aspect={1.5} pitch={0.25} dist={4} label="The Riemann sphere coloured by the phase of {expr}" />
-  <p class="note ui">White circle: the equator, which is the unit circle |z| = 1. Below it, |z| &lt; 1; above it, |z| &gt; 1.</p>
+  <p class="note ui">Dark circle: the equator, which is the unit circle |z| = 1. Below it, |z| &lt; 1; above it, |z| &gt; 1.</p>
 </Widget>
 
 <style>

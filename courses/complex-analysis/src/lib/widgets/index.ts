@@ -6,3 +6,5 @@ export { default as MapView } from './MapView.svelte';
 export { default as LandscapeFigure } from './LandscapeFigure.svelte';
 export { default as RiemannSphere } from './RiemannSphere.svelte';
 export { default as ContourLab } from './ContourLab.svelte';
+export { default as Lens } from './Lens.svelte';
+export { default as RiemannSurface } from './RiemannSurface.svelte';
