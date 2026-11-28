@@ -93,7 +93,7 @@
 
   /** Dense samples of the path, plus where the "arc" part starts (semicircle). */
   const samples = $derived.by((): C[] => {
-    const M = 1600;
+    const M = 4000;
     if (drawn) return drawn.length > 2 ? [...drawn, drawn[0]!] : [];
     switch (path0.kind) {
       case 'circle': {
@@ -163,7 +163,7 @@
     return s;
   }
   const integral = $derived(f && samples.length > 1 ? integrate(samples, f) : null);
-  const split = $derived(path0.kind === 'semicircle' && !drawn ? 800 : -1);
+  const split = $derived(path0.kind === 'semicircle' && !drawn ? 2000 : -1);
   const parts = $derived(f && split > 0 ? { seg: integrate(samples, f, 0, split), arc: integrate(samples, f, split, samples.length - 1) } : null);
 
   /** Winding number of the closed polyline pts around q. */
@@ -306,10 +306,11 @@
   }
 
   const twoPiI = (v: C) => div(v, c(0, 2 * Math.PI));
-  const num = (x: number) => (Math.abs(x) < 5e-7 ? '0' : Number(x.toPrecision(5)).toString().replace('-', '−'));
+  const num = (x: number) => (Math.abs(x) < 5e-7 ? '0' : Number(x.toPrecision(4)).toString().replace('-', '−'));
   const cfmt = (v: C) => {
-    const re = Math.abs(v.re) < 5e-7 ? 0 : v.re;
-    const im = Math.abs(v.im) < 5e-7 ? 0 : v.im;
+    const tol = 2e-5 * Math.max(1, abs(v));
+    const re = Math.abs(v.re) < tol ? 0 : v.re;
+    const im = Math.abs(v.im) < tol ? 0 : v.im;
     if (!im) return num(re);
     if (!re) return `${num(im)}i`;
     return `${num(re)} ${im < 0 ? '−' : '+'} ${num(Math.abs(im))}i`;

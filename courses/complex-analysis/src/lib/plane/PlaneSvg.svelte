@@ -12,6 +12,7 @@
     grid = true,
     label = 'Coordinate plane',
     unitCircle = false,
+    real = false,
     children,
     onpoint,
   }: {
@@ -20,6 +21,8 @@
     grid?: boolean;
     label?: string;
     unitCircle?: boolean;
+    /** Label the vertical axis with real numbers (for graphs of real functions). */
+    real?: boolean;
     children?: Snippet<[Plane]>;
     onpoint?: (z: { re: number; im: number }) => void;
   } = $props();
@@ -68,7 +71,7 @@
         {/each}
         {#each ys as y (y)}
           {@const [, py] = plane.toPx({ re: 0, im: y })}
-          {#if Math.abs(y) > 1e-9 && py > 10 && py < height - 10}<text x={Math.min(Math.max(ox + 5, 3), width - 36)} y={py + 4}>{Math.abs(y - 1) < 1e-9 ? 'i' : Math.abs(y + 1) < 1e-9 ? '−i' : `${fmt(y)}i`}</text>{/if}
+          {#if Math.abs(y) > 1e-9 && py > 10 && py < height - 10}<text x={Math.min(Math.max(ox + 5, 3), width - 36)} y={py + 4}>{real ? fmt(y) : Math.abs(y - 1) < 1e-9 ? 'i' : Math.abs(y + 1) < 1e-9 ? '−i' : `${fmt(y)}i`}</text>{/if}
         {/each}
       </g>
       {#if unitCircle}
