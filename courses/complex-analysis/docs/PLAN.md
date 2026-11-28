@@ -232,9 +232,12 @@ one sentence, cited to its announcement; nothing else about it is claimed.
 
 | | Scope | Status |
 |---|---|---|
-| M0 | Scaffold, minimal design, `cx` → GLSL, `PhasePortrait`, Prologue, monorepo wiring | — |
-| M1 | Parts I–II (Ch. 1–6) | — |
-| M2 | Parts III–IV (Ch. 7–12) | — |
-| M3 | Part V (Ch. 13–15), zeros table | — |
-| M4 | Proofread; UX audit at 390, 768 and 1440 px in both themes | — |
+| M0 | Scaffold, minimal design, `cx` → GLSL, `PhasePortrait`, Prologue, monorepo wiring | done |
+| M1 | Parts I–II (Ch. 1–6) | done |
+| M2 | Parts III–IV (Ch. 7–12) | done |
+| M3 | Part V (Ch. 13–15), zeros table (1000 zeros, tested against Odlyzko's tables), appendices | done |
+| M4 | Proofread; UX audit at 390, 768 and 1440 px in both themes | in progress |
 
+Deviations from the plan: the microscope differentiates numerically (no symbolic derivative); the Mercator atlas
+was dropped with the minimal design; the CPU tile renderer is a low-resolution fallback only (ζ is drawn on the GPU in
+single precision, which is enough for colours up to height ~200).

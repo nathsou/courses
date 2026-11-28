@@ -257,7 +257,7 @@
     let raf = 0;
     let last = performance.now();
     const step = (now: number) => {
-      trace = (trace + (now - last) / 6000) % 1;
+      trace = (trace + Math.max(0, now - last) / 6000) % 1;
       last = now;
       raf = requestAnimationFrame(step);
     };

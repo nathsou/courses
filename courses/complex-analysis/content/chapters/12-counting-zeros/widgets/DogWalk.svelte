@@ -38,7 +38,7 @@
     let raf = 0;
     let last = performance.now();
     const step = (now: number) => {
-      if (playing) t = (t + (now - last) / 9000) % 1;
+      if (playing) t = (t + Math.max(0, now - last) / 9000) % 1;
       last = now;
       raf = requestAnimationFrame(step);
     };

@@ -28,7 +28,7 @@
     let last = performance.now();
     const tick = (now: number) => {
       if (playing) {
-        T = Math.min(TMAX, T + ((now - last) / 1000) * 4);
+        T = Math.min(TMAX, T + (Math.max(0, now - last) / 1000) * 4);
         if (T >= TMAX) playing = false;
       }
       last = now;

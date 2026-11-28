@@ -1,2 +1,109 @@
 # Glossary: id → { term, definition (Markdown), chapter (slug) }
-{}
+phase-portrait:
+  term: phase portrait
+  definition: 'A picture of a complex function $f$ that colours each point $z$ by the argument (direction) of $f(z)$; brightness can add the modulus.'
+  chapter: colours
+modulus:
+  term: modulus
+  definition: 'The distance $|z| = \sqrt{x^2 + y^2}$ of $z = x + iy$ from $0$.'
+  chapter: complex-numbers
+argument:
+  term: argument
+  definition: 'The angle $\arg z$ from the positive real axis to $z$, defined up to multiples of $2\pi$; the principal value lies in $(-\pi, \pi]$.'
+  chapter: complex-numbers
+conjugate:
+  term: complex conjugate
+  definition: 'The reflection $\bar z = x - iy$ of $z = x + iy$ in the real axis; $z\bar z = |z|^2$.'
+  chapter: complex-numbers
+riemann-sphere:
+  term: Riemann sphere
+  definition: 'The plane with one point $\infty$ added, pictured as a sphere through stereographic projection.'
+  chapter: seeing-functions
+order:
+  term: order of a zero or pole
+  definition: 'The $m$ with $f(z) = (z - c)^m g(z)$, $g(c) \neq 0$ (a zero of order $m$), or with $m$ replaced by $-m$ (a pole of order $m$).'
+  chapter: seeing-functions
+branch:
+  term: branch
+  definition: 'A continuous choice of values of a multivalued function, such as the logarithm, on a region; usually defined on the plane minus a branch cut.'
+  chapter: exp-log
+riemann-surface:
+  term: Riemann surface
+  definition: 'Copies of the plane (sheets) glued along cuts so that a multivalued function becomes single-valued on them.'
+  chapter: exp-log
+holomorphic:
+  term: holomorphic
+  definition: 'Complex differentiable at every point of an open set. Equivalent to analytic.'
+  chapter: derivative
+cauchy-riemann:
+  term: Cauchy–Riemann equations
+  definition: '$u_x = v_y$ and $u_y = -v_x$ for $f = u + iv$: the conditions for the Jacobian to be a rotation and a scaling.'
+  chapter: derivative
+entire:
+  term: entire function
+  definition: 'A function holomorphic on the whole plane, such as a polynomial, $e^z$ or $\sin z$.'
+  chapter: derivative
+conformal:
+  term: conformal map
+  definition: 'A map that preserves angles between curves. Holomorphic maps are conformal where $f'' \neq 0$.'
+  chapter: conformal
+mobius:
+  term: Möbius transformation
+  definition: 'A map $z \mapsto (az + b)/(cz + d)$ with $ad - bc \neq 0$; it sends circles and lines to circles and lines.'
+  chapter: conformal
+harmonic:
+  term: harmonic function
+  definition: 'A real function $u$ with $u_{xx} + u_{yy} = 0$; real and imaginary parts of holomorphic functions are harmonic.'
+  chapter: conformal
+radius-of-convergence:
+  term: radius of convergence
+  definition: 'The $R$ such that a power series converges for $|z - c| < R$ and diverges for $|z - c| > R$; for a Taylor series, the distance to the nearest singularity.'
+  chapter: power-series
+analytic:
+  term: analytic function
+  definition: 'A function given near each point by a convergent power series.'
+  chapter: power-series
+contour-integral:
+  term: contour integral
+  definition: '$\int_\gamma f(z)\,dz = \int_a^b f(\gamma(t))\gamma''(t)\,dt$, the limit of sums $\sum f(z_k)\Delta z_k$ along a path.'
+  chapter: contour-integrals
+winding-number:
+  term: winding number
+  definition: 'The number of times a closed path goes anticlockwise round a point $c$: $\frac{1}{2\pi i}\oint\frac{dz}{z - c}$.'
+  chapter: contour-integrals
+laurent-series:
+  term: Laurent series
+  definition: 'A series $\sum_{k\in\mathbb{Z}} a_k(z - c)^k$ with negative powers allowed, representing a holomorphic function on an annulus.'
+  chapter: singularities
+essential-singularity:
+  term: essential singularity
+  definition: 'An isolated singularity whose Laurent series has infinitely many negative powers, such as $e^{1/z}$ at $0$.'
+  chapter: singularities
+residue:
+  term: residue
+  definition: 'The coefficient $a_{-1}$ of $(z - c)^{-1}$ in the Laurent series at $c$; $\oint f = 2\pi i\,\mathrm{Res}(f, c)$ for a small loop round $c$.'
+  chapter: residues
+argument-principle:
+  term: argument principle
+  definition: 'The number of zeros minus poles of $f$ inside a closed curve equals the winding number of $f(\gamma)$ round $0$.'
+  chapter: counting-zeros
+analytic-continuation:
+  term: analytic continuation
+  definition: 'The unique extension of a holomorphic function to a larger connected domain.'
+  chapter: continuation
+gamma-function:
+  term: Gamma function
+  definition: '$\Gamma(z) = \int_0^\infty t^{z-1}e^{-t}\,dt$ for $\Re z > 0$, continued by $\Gamma(z + 1) = z\Gamma(z)$; $\Gamma(n + 1) = n!$.'
+  chapter: continuation
+zeta-function:
+  term: Riemann zeta function
+  definition: '$\zeta(s) = \sum_{n\ge1} n^{-s}$ for $\Re s > 1$, continued to the whole plane except a simple pole at $s = 1$.'
+  chapter: zeta
+critical-strip:
+  term: critical strip
+  definition: 'The strip $0 < \Re s < 1$, which contains every nontrivial zero of $\zeta$; its centre line $\Re s = \frac12$ is the critical line.'
+  chapter: zeta
+riemann-hypothesis:
+  term: Riemann Hypothesis
+  definition: 'Every nontrivial zero of $\zeta$ has real part $\frac12$. Stated by Riemann in 1859; proved true in 2026.'
+  chapter: riemann-hypothesis
