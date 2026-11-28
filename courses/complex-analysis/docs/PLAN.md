@@ -1,7 +1,7 @@
 # Course plan — *Complex Analysis*
 
 The living plan for the course: decisions, curriculum, visualisations, conventions and milestones. Update it
-when decisions change or chapters land. Status: **draft for review** (revised 2026-11-28). Nothing is built yet.
+when decisions change or chapters land. Status: **agreed** (2026-11-28); in progress, see Milestones.
 
 A **short introduction** to complex analysis, from the complex numbers to the residue theorem. It ends with the
 Riemann zeta function and the Riemann Hypothesis, which was proved true in November 2026. Complex analysis comes
@@ -26,11 +26,11 @@ The final figure is the phase portrait of $\zeta$, with every nontrivial zero on
 | Proofs | **Picture first; proofs when short** | proposed | `::::zoom{levels="Picture, Proof"}`. Short proofs are given in full (Cauchy via Green, Liouville, the fundamental theorem of algebra, the residue and argument principles). Long ones are sketched (Goursat, the functional equation, the explicit formula). Status chips: **proved**, **sketched**, **stated**. |
 | Reader's work | **Type functions, drag things, predict** | agreed (no code track) | *Predict-then-reveal*, *construct* (type a function with given zeros and poles; checked by property), *find the map*, *numeric* answers, quizzes. **No code exercises.** |
 | Optional chapters | **Dropped** | agreed (with the shortening) | Iteration, and elliptic and modular functions, go with the other long-course material (§Left out). |
-| Function language | `cx`, a small expression language | proposed | The reader types `(z^2 - 1)/(z - i)^2`, `exp(1/z)`, `sum(n, 1, 20, n^-z)`. One parser feeds a GLSL compiler (rendering), a Float64 evaluator (numerics and checks) and a symbolic differentiator (the microscope). |
+| Function language | `cx`, a small expression language | proposed | The reader types `(z^2 - 1)/(z - i)^2`, `exp(1/z)`, `sum(n, 1, 20, n^-z)`. One parser feeds a GLSL compiler (rendering), a Float64 evaluator (numerics and checks) (the microscope differentiates numerically). |
 | Library | `src/lib/complex` | proposed | Pure TypeScript, no DOM, tested. §Engine. |
 | Site | SvelteKit 2 + Svelte 5 (runes), `adapter-static`, TypeScript 6, the collection's Markdown-with-directives compiler (scaffolded from *The Prime Staircase*) | proposed | Single npm package, output `dist/`, base path `BASE_PATH` or `COURSES_BASE_PATH + /complex-analysis`. Wired into `scripts/build.mjs`, `site/index.html`, the README table and a CI workflow. |
 | Rendering | **WebGL2 shaders** for portraits and maps, a small WebGL2 renderer for 3D, SVG overlays, Float64 CPU tiles for $\zeta$ | proposed | No three.js, no charting library. Respect `prefers-reduced-motion`. Static fallback without WebGL2. |
-| Design | **"Atlas"** | proposed | §Look and feel. Shares the collection's `theme` key. |
+| Design | **Minimal** | agreed | §Look and feel. Shares the collection's `theme` key. |
 | Language | British English | agreed | |
 
 ## Through-lines
@@ -188,7 +188,7 @@ modular functions; Riemann surfaces and uniformisation; complex dynamics; the pr
 ## Engine
 
 - **`cx`**: numbers, `i`, `z`/`s`, `+ - * / ^`, implicit multiplication, `exp log sqrt sin cos conj re im abs
-  arg gamma zeta`, finite `sum` and `prod`, slider parameters. Back ends: GLSL, Float64 JS, symbolic derivative.
+  arg gamma zeta`, finite `sum` and `prod`, slider parameters. Back ends: GLSL and Float64 JS.
   Errors appear inline as you type, and the last valid function stays drawn. Exercise checks test properties
   (orders, residues, boundary values), so any correct answer passes.
 - **`src/lib/complex`**: `complex`, `elementary` (branches made explicit), `mobius`, `series`, `contour`
@@ -214,14 +214,14 @@ modular functions; Riemann surfaces and uniformisation; complex dynamics; the pr
   to notice. 60 fps at 1440 px on a mid-range laptop; reduced resolution while moving on phones; no horizontal
   overflow at 360 px.
 
-## Look and feel — "Atlas"
+## Look and feel — minimal
 
-After nineteenth-century hand-coloured atlas plates: conformal maps are maps. Day: warm atlas paper, sepia-black
-ink, a fine graticule behind figures, one cartographer's blue accent; portraits framed as plates with engraved
-captions ("Plate 10. $e^{1/z}$ near the origin"). Night: star-chart navy, cream ink, a faint gold graticule; the
-portraits are unchanged, since their colours are data. Fonts (proposed): EB Garamond or Cormorant (display), Source
-Serif 4 (prose), IBM Plex Sans (UI), JetBrains Mono (numbers, `cx`). Colours only through tokens in `src/app.css`.
-Zeros and poles have fixed marker shapes (a dot for a zero, a ring for a pole) as well as colours.
+Near-white paper and near-black ink by day, near-black and warm white by night, one blue accent for links,
+handles and key ideas. No ornament: thin rules, generous white space, figures framed only by a title line. The
+figures carry the colour, and their colours are data, so they are the same in both themes. Fonts: Source Serif 4
+(display and prose), Inter (UI), JetBrains Mono (numbers and `cx`). Colours only through tokens in `src/app.css`.
+Zeros and poles have fixed marker shapes (a dot for a zero, a ring for a pole) as well as colours. Each chapter's
+emblem is a small round phase portrait of its signature function.
 
 ## Facts and sources
 
@@ -232,12 +232,9 @@ one sentence, cited to its announcement; nothing else about it is claimed.
 
 | | Scope | Status |
 |---|---|---|
-| M0 | Scaffold, design "Atlas", `cx` → GLSL, `PhasePortrait`, Prologue, monorepo wiring | — |
+| M0 | Scaffold, minimal design, `cx` → GLSL, `PhasePortrait`, Prologue, monorepo wiring | — |
 | M1 | Parts I–II (Ch. 1–6) | — |
 | M2 | Parts III–IV (Ch. 7–12) | — |
 | M3 | Part V (Ch. 13–15), zeros table | — |
 | M4 | Proofread; UX audit at 390, 768 and 1440 px in both themes | — |
 
-## Open questions
-
-1. **Design.** "Atlas", or another direction?

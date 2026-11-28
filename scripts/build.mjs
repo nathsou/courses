@@ -89,6 +89,14 @@ const courses = [
     }),
   },
   {
+    // Complex Analysis: scaffolded from The Prime Staircase, the same single-package SvelteKit setup.
+    name: 'complex-analysis',
+    env: (base) => ({
+      BASE_PATH: `${base}/complex-analysis`,
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --experimental-strip-types`.trim(),
+    }),
+  },
+  {
     // Every Path at Once (static analysis): the same single-package SvelteKit setup.
     name: 'static-analysis',
     env: (base) => ({
