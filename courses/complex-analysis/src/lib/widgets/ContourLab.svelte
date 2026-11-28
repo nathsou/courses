@@ -243,6 +243,13 @@
   const arrowView = $derived(fit(arrows.flatMap((a) => [a.from, a.to]).concat(integral ? [integral] : [])));
   const imageView = $derived(fit(shown.concat([c(0)])));
 
+  // Keep a growing semicircle in view.
+  $effect(() => {
+    if (path0.kind !== 'semicircle' || drawn) return;
+    const need = R * 1.15;
+    if (need > view.w || (view.w > view0[2] && need < view.w * 0.8)) view = { x: 0, y: R * 0.4, w: Math.max(view0[2], need) };
+  });
+
   // Tracing dot.
   const traceIdx = $derived(Math.min(samples.length - 1, Math.round(trace * (samples.length - 1))));
   $effect(() => {
