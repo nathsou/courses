@@ -632,3 +632,9 @@ figure.code-block pre {
     transition-duration: 0.01ms !important;
   }
 }
+
+input[type='range'],
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
