@@ -67,14 +67,6 @@
     align-items: center;
     gap: 0.9rem 1.5rem;
   }
-  .bars {
-    width: 5rem;
-    height: 0.9rem;
-    flex: none;
-    fill: none;
-    stroke: var(--ac);
-    stroke-width: 1.6;
-  }
   .foot p {
     margin: 0;
     font-size: 0.8rem;

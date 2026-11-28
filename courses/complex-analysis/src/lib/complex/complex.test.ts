@@ -54,6 +54,14 @@ describe('special functions', () => {
     zs.forEach((z, i) => expect(z).toBeCloseTo(known[i]!, 7));
     expect(abs(zeta(c(0.5, known[0]!)))).toBeLessThan(1e-9);
   });
+  test('the shipped zeros table', async () => {
+    const { ZEROS } = await import('./zeros');
+    expect(ZEROS.length).toBe(1000);
+    expect(ZEROS[0]).toBeCloseTo(14.134725141734693, 7);
+    // The 1000th zero (Odlyzko's tables).
+    expect(ZEROS[999]).toBeCloseTo(1419.4224809459957, 5);
+    for (let k = 1; k < ZEROS.length; k++) expect(ZEROS[k]!).toBeGreaterThan(ZEROS[k - 1]!);
+  });
   test('functional equation and Z(t)', () => {
     const s = c(0.3, 7.2);
     near(xi(s), xi(sub(c(1), s)), 1e-9);

@@ -92,7 +92,7 @@ export function gridMesh(nu: number, nv: number, at: (u: number, v: number) => {
     const pb: V3 = [positions[3 * b]!, positions[3 * b + 1]!, positions[3 * b + 2]!];
     const pc: V3 = [positions[3 * c]!, positions[3 * c + 1]!, positions[3 * c + 2]!];
     const n = cross([pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]], [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]]);
-    for (const v of [a, b, c]) for (let q = 0; q < 3; q++) normals[3 * v + q] += n[q]!;
+    for (const v of [a, b, c]) for (let q = 0; q < 3; q++) normals[3 * v + q] = normals[3 * v + q]! + n[q]!;
   }
   for (let v = 0; v < N; v++) {
     const n = norm([normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!]);

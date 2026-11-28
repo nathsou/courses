@@ -2,7 +2,7 @@
  * Special functions in Float64: Gamma (Lanczos), zeta (Euler–Maclaurin with the functional equation),
  * the completed zeta function ξ, Hardy's Z(t) and the Riemann–Siegel theta function.
  */
-import { add, c, div, exp, log, mul, pow, scale, sin, sub, type C, ONE, abs, powi } from './complex';
+import { add, c, div, exp, log, mul, pow, scale, sin, sub, type C, ONE, abs, powi } from './complex.ts';
 
 // Lanczos approximation, g = 7, n = 9 (Numerical Recipes / Godfrey): about 15 digits for Re z ≥ 1/2.
 const G = 7;
@@ -55,7 +55,7 @@ const B2K_OVER_FACT = [1 / 12, -1 / 720, 1 / 30240, -1 / 1209600, 1 / 47900160, 
 
 /** ζ(s) by Euler–Maclaurin summation, used for Re s ≥ 0 (s ≠ 1). */
 function zetaEM(s: C): C {
-  const N = Math.max(10, Math.ceil(Math.abs(s.im) / 4) + 10);
+  const N = Math.max(10, Math.ceil(Math.abs(s.im) / 2) + 10);
   let sum = c(0);
   for (let n = 1; n < N; n++) sum = add(sum, exp(scale(s, -Math.log(n))));
   const Nc = c(N);
