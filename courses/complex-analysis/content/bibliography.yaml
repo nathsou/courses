@@ -1,0 +1,158 @@
+# Bibliography: key → { authors, year, title, venue, url, note }
+cardano1545:
+  authors: Gerolamo Cardano
+  year: 1545
+  title: Ars magna, sive de regulis algebraicis
+  venue: Petreius, Nuremberg
+  note: The first published solution of the cubic and the quartic.
+bombelli1572:
+  authors: Rafael Bombelli
+  year: 1572
+  title: L’Algebra
+  venue: Giovanni Rossi, Bologna
+  note: Works through x³ = 15x + 4 with square roots of negative numbers.
+wessel1799:
+  authors: Caspar Wessel
+  year: 1799
+  title: Om Directionens analytiske Betegning
+  venue: Nye Samling af det Kongelige Danske Videnskabernes Selskabs Skrifter 5
+  note: Presented to the Royal Danish Academy in 1797; complex numbers as directed segments of a plane.
+argand1806:
+  authors: Jean-Robert Argand
+  year: 1806
+  title: Essai sur une manière de représenter les quantités imaginaires dans les constructions géométriques
+  venue: Paris
+euler1748:
+  authors: Leonhard Euler
+  year: 1748
+  title: Introductio in analysin infinitorum
+  venue: Marc-Michel Bousquet, Lausanne (2 volumes)
+  note: Volume 1, chapter 8 gives e^{iv} = cos v + i sin v.
+euler1740:
+  authors: Leonhard Euler
+  year: 1740
+  title: De summis serierum reciprocarum
+  venue: Commentarii academiae scientiarum Petropolitanae 7 (1734/35), 123–134
+  note: The sum 1 + 1/4 + 1/9 + … = π²/6, read to the St Petersburg Academy in 1735.
+cauchy1825:
+  authors: Augustin-Louis Cauchy
+  year: 1825
+  title: Mémoire sur les intégrales définies prises entre des limites imaginaires
+  venue: De Bure, Paris
+  note: Cauchy’s integral theorem.
+goursat1900:
+  authors: Édouard Goursat
+  year: 1900
+  title: Sur la définition générale des fonctions analytiques, d’après Cauchy
+  venue: Transactions of the American Mathematical Society 1(1), 14–16
+  url: https://doi.org/10.1090/S0002-9947-1900-1500519-5
+riemann1851:
+  authors: Bernhard Riemann
+  year: 1851
+  title: Grundlagen für eine allgemeine Theorie der Functionen einer veränderlichen complexen Grösse
+  venue: Inaugural dissertation, Göttingen
+riemann1859:
+  authors: Bernhard Riemann
+  year: 1859
+  title: Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse
+  venue: Monatsberichte der Königlich Preußischen Akademie der Wissenschaften zu Berlin, November 1859, 671–680
+rouche1862:
+  authors: Eugène Rouché
+  year: 1862
+  title: Mémoire sur la série de Lagrange
+  venue: Journal de l’École Polytechnique 22
+nyquist1932:
+  authors: Harry Nyquist
+  year: 1932
+  title: Regeneration theory
+  venue: Bell System Technical Journal 11(1), 126–147
+  url: https://doi.org/10.1002/j.1538-7305.1932.tb02344.x
+jahnke-emde1909:
+  authors: Eugen Jahnke and Fritz Emde
+  year: 1909
+  title: Funktionentafeln mit Formeln und Kurven
+  venue: Teubner, Leipzig
+  note: Famous for its relief drawings of complex functions, including |Γ(z)|.
+hilbert1902:
+  authors: David Hilbert
+  year: 1902
+  title: Mathematical problems
+  venue: Bulletin of the American Mathematical Society 8(10), 437–479
+  url: https://doi.org/10.1090/S0002-9904-1902-00923-3
+  note: English translation of the 1900 Paris address; the Riemann Hypothesis is part of problem 8.
+hardy1914:
+  authors: G. H. Hardy
+  year: 1914
+  title: Sur les zéros de la fonction ζ(s) de Riemann
+  venue: Comptes rendus de l’Académie des sciences 158, 1012–1014
+vonkoch1901:
+  authors: Helge von Koch
+  year: 1901
+  title: Sur la distribution des nombres premiers
+  venue: Acta Mathematica 24, 159–182
+  url: https://doi.org/10.1007/BF02403071
+hadamard1896:
+  authors: Jacques Hadamard
+  year: 1896
+  title: Sur la distribution des zéros de la fonction ζ(s) et ses conséquences arithmétiques
+  venue: Bulletin de la Société Mathématique de France 24, 199–220
+delavalleepoussin1896:
+  authors: Charles-Jean de la Vallée Poussin
+  year: 1896
+  title: Recherches analytiques sur la théorie des nombres premiers
+  venue: Annales de la Société Scientifique de Bruxelles 20, 183–256
+newman1980:
+  authors: D. J. Newman
+  year: 1980
+  title: Simple analytic proof of the prime number theorem
+  venue: American Mathematical Monthly 87(9), 693–696
+  url: https://doi.org/10.2307/2321853
+clay2000:
+  authors: Clay Mathematics Institute
+  year: 2000
+  title: The Millennium Prize Problems
+  url: https://www.claymath.org/millennium-problems/
+platt-trudgian2021:
+  authors: Dave Platt and Tim Trudgian
+  year: 2021
+  title: The Riemann hypothesis is true up to 3·10¹²
+  venue: Bulletin of the London Mathematical Society 53(3), 792–797
+  url: https://doi.org/10.1112/blms.12460
+odlyzko-tables:
+  authors: Andrew Odlyzko
+  year: '1989–'
+  title: Tables of zeros of the Riemann zeta function
+  url: https://www-users.cse.umn.edu/~odlyzko/zeta_tables/
+  note: The course’s own zero finder is tested against the first zeros listed here.
+wegert2012:
+  authors: Elias Wegert
+  year: 2012
+  title: Visual Complex Functions — An Introduction with Phase Portraits
+  venue: Birkhäuser, Basel
+  note: The source of the phase portraits and their enhanced form used throughout this course.
+needham1997:
+  authors: Tristan Needham
+  year: 1997
+  title: Visual Complex Analysis
+  venue: Oxford University Press
+  note: The amplitwist and many of the geometric arguments in Part II.
+stein-shakarchi2003:
+  authors: Elias M. Stein and Rami Shakarchi
+  year: 2003
+  title: Complex Analysis (Princeton Lectures in Analysis II)
+  venue: Princeton University Press
+ahlfors1979:
+  authors: Lars V. Ahlfors
+  year: 1979
+  title: Complex Analysis (3rd edition)
+  venue: McGraw-Hill
+edwards1974:
+  authors: H. M. Edwards
+  year: 1974
+  title: Riemann’s Zeta Function
+  venue: Academic Press (reprinted by Dover, 2001)
+titchmarsh1986:
+  authors: E. C. Titchmarsh
+  year: 1986
+  title: The Theory of the Riemann Zeta-Function (2nd edition, revised by D. R. Heath-Brown)
+  venue: Oxford University Press

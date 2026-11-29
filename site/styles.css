@@ -1312,6 +1312,52 @@ h1 {
   line-height: 1.5;
 }
 
+/* Complex Analysis: minimal — white paper, two phase-wheel zeros of a polynomial. */
+.complex {
+  --cbg: #fcfcfa;
+  --cfg: #16181d;
+  --cmute: #6b6f78;
+  --cac: #2448b0;
+  background: var(--cbg);
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+:root[data-theme='dark'] .complex {
+  --cbg: #111215;
+  --cfg: #e8e8e4;
+  --cmute: #9a9da5;
+  --cac: #9fb6f7;
+}
+.complex .wheel {
+  display: flex;
+  gap: 10px;
+  height: 86px;
+  margin-bottom: 14px;
+  align-items: center;
+}
+.complex .wheel span {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, #f08a8a, #e7a35b, #b9b545, #6cc07b, #2fc0b8, #5aa9ea, #a493ef, #e083c9, #f08a8a);
+  -webkit-mask: radial-gradient(circle, transparent 3px, #000 4px);
+  mask: radial-gradient(circle, transparent 3px, #000 4px);
+}
+.complex .wheel span + span {
+  transform: scaleX(-1);
+}
+.complex h2 {
+  margin: 8px 0 10px;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.complex .desc {
+  max-width: 400px;
+  font: 400 14px / 1.55 var(--font-sans);
+  color: var(--cmute);
+}
+
 /* The Prime Staircase: "Ledger" — ruled paper, a prime staircase in rubric red, Li(x) dotted in ink. */
 .staircase {
   --cbg: #f6f3ea;
