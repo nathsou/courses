@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs",
-    "audit": "python3 scripts/audit-built-courses.py"
+    "audit": "python3 scripts/audit-built-courses.py",
+    "ebooks": "node scripts/ebooks/build.mjs"
   },
   "engines": {
     "node": ">=22"

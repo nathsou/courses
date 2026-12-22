@@ -80,6 +80,10 @@ The complete six-lecture Collège de France adaptation follows life history, chi
 
 ![Human Evolution, captured from the working course on 4 October 2026](courses/human-evolution/docs/screenshots/overview.png)
 
+## Ebooks
+
+`npm run ebooks -- primes` turns a built course into an EPUB for an e-reader. See [scripts/ebooks](scripts/ebooks/README.md).
+
 ## Content checks
 
 After building, run `npm run audit` (requires Python 3) to check every generated HTML page for broken local links and images, missing section targets, duplicate IDs and equation errors. For a build published under a prefix, use `npm run audit -- --base-path /courses`, replacing `/courses` with the value used for `COURSES_BASE_PATH`. Hash-router destinations, widget behavior and mobile layout also need browser checks. With the built site served locally, `python3 scripts/check-course-navigation.py http://127.0.0.1:8000` checks collection links, remembered sidebar collapse, mobile drawers and keyboard focus across every course (requires Python Playwright and Chromium).
