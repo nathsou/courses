@@ -189,7 +189,7 @@ residue:
   chapter: complex-analysis
 rh:
   term: Riemann Hypothesis
-  definition: 'Every nontrivial zero of $\zeta$ has real part $\frac12$; equivalent to $\pi(x) = \operatorname{Li}(x) + O(\sqrt x\log x)$.'
+  definition: 'Every nontrivial zero of $\zeta$ has real part $\frac12$; equivalent to $\pi(x) = \operatorname{Li}(x) + O(\sqrt x\log x)$. Proved in 2026.'
   chapter: riemann-hypothesis
 riemann-r:
   term: Riemann’s R function

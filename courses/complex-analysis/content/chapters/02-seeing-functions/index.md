@@ -56,10 +56,10 @@ Multiplying by the constant $g(a)$ just turns the colour wheel. So near $a$ the 
 A **pole of order $m$** is a point where $f(z) = g(z)/(z - a)^m$ with $g(a) \ne 0$. Near it, $f$ looks like a constant times $(z - a)^{-m}$, and the colours go round $m$ times in the **clockwise** order.
 
 :::key
-Walk anticlockwise round a small circle about a point. If the colours run red → yellow → green → blue $m$ times, it is a zero of order $m$; if they run red → blue → green → yellow $m$ times, it is a pole of order $m$. If no colour repeats, it is neither.
+Walk anticlockwise round a small circle about a point. If the colours run red → yellow → green → blue $m$ times, it is a zero of order $m$; if they run red → blue → green → yellow $m$ times, it is a pole of order $m$. If the colours do not go all the way round the wheel, it is neither.
 :::
 
-The same reading works for every function in this course, not only rational ones, once Chapter 6 shows that they all have power series.
+The same reading works for every function in this course, not only rational ones, once Chapter 8 shows that they all have power series.
 
 ```construct
 id: seeing-functions/build-a-portrait

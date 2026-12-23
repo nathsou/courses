@@ -42,7 +42,7 @@
   const path = (pts: [number, number][], sx: (v: number) => number, sy: (v: number) => number) => 'M' + pts.map(([a, b]) => `${sx(a).toFixed(1)},${sy(Math.max(-12, Math.min(12, b))).toFixed(1)}`).join('L');
 </script>
 
-<Widget title="The size of the error" subtitle="(ψ(x) − x)/√x for x up to ten million. The dashed curves are ±log²x/(8π): if the Riemann Hypothesis is true, the blue curve stays between them for every x ≥ 73.2 (Schoenfeld).">
+<Widget title="The size of the error" subtitle="(ψ(x) − x)/√x for x up to ten million. The dashed curves are ±log²x/(8π): by the Riemann Hypothesis, the blue curve stays between them for every x ≥ 73.2 (Schoenfeld).">
   <Plot x={{ domain: [100, XMAX], type: 'log', label: 'x' }} y={{ domain: [-12, 12], label: '(ψ(x) − x)/√x' }} height={260} label="psi of x minus x, in units of the square root of x, with the Riemann Hypothesis bound.">
     {#snippet marks({ sx, sy })}
       <line class="zero" x1={sx(100)} x2={sx(XMAX)} y1={sy(0)} y2={sy(0)} />

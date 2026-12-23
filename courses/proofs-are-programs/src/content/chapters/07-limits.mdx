@@ -56,7 +56,7 @@ theorem dne (p : Prop) : ¬¬p → p :=
 #print axioms dne
 ```
 
-`#print axioms` lists the axioms a declaration depends on, directly or through the lemmas it uses. Nothing in Chapters 1 to 6 used any. `dne` uses all three, through `Classical.em`.
+`#print axioms` lists the axioms a declaration depends on, directly or through the lemmas it uses. In Chapters 1 to 6 only the proofs by `funext` used one: `Quot.sound`, from which `funext` is proved. `dne` uses all three, through `Classical.em`.
 
 With excluded middle, the classical laws that the oracle refused become theorems. Here is the one from Chapter 5: if not everything satisfies `p`, then something fails `p`. The proof never says *which* `x`; it only shows that "no such `x`" leads to a contradiction.
 

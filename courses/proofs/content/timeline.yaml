@@ -419,4 +419,9 @@
   title: Machines at the Olympiad
   people: Google DeepMind (AlphaProof, AlphaGeometry)
   chapter: how-to-find-proofs
-  text: Silver-medal standard at the International Mathematical Olympiad, with proofs checked in Lean.
+  text: Silver-medal standard at the International Mathematical Olympiad; AlphaProof’s proofs were checked in Lean.
+- year: 2026
+  title: The Riemann Hypothesis
+  people: Levent Alpöge
+  chapter: how-to-find-proofs
+  text: A proof found with the AI model Claude, released as 17 million lines of Lean and certified within a day.

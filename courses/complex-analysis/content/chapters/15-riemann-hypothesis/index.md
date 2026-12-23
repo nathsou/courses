@@ -104,7 +104,7 @@ For more than a century and a half it was the most famous open problem in mathem
 - Computers checked ever more zeros. By 2021 every zero with $0 < \Im s \le 3\cdot10^{12}$ was known to lie on the line.:cite[platt-trudgian2021]
 - In 2000 the Clay Mathematics Institute made it one of its seven Millennium Prize Problems.:cite[clay2000]
 
-**In 2026 the Riemann Hypothesis was proved true.** Every nontrivial zero lies on the line you have been looking at. Von Koch's error term, and the many results that mathematicians had proved "assuming the Riemann Hypothesis", now hold unconditionally.
+**In November 2026 the Riemann Hypothesis was proved true**, by a proof checked step by step in the proof assistant Lean.:cite[lean-rh2026] Every nontrivial zero lies on the line you have been looking at. Von Koch's error term, and the many results that mathematicians had proved "assuming the Riemann Hypothesis", now hold unconditionally.
 
 Here is the picture that started the course, one last time: the phase portrait of $\zeta$ over the critical strip. Every point where all the colours meet lies on the dashed line.
 
@@ -126,10 +126,10 @@ options:
 
 This course has taken the shortest road from $\sqrt{-1}$ to the zeros of $\zeta$, and left a lot of beautiful country to the side. The standard next steps:
 
-- **Harmonic functions and the Dirichlet problem**: the Poisson integral solves the heat equation on a disc, and conformal maps carry the solution to other shapes.
+- **Harmonic functions and the Dirichlet problem**: the Poisson integral solves Laplace's equation on a disc with given values on its boundary, and conformal maps carry the solution to other shapes.
 - **Hyperbolic geometry**: the disc with the metric preserved by its Möbius maps, Schwarz's lemma, and the Poincaré disc.
 - **The Riemann mapping theorem**, proved with normal families, and Schwarz–Christoffel maps onto polygons.
-- **Building functions**: Weierstrass and Mittag-Leffler products, and how fast entire functions can grow.
+- **Building functions**: Weierstrass products with prescribed zeros, Mittag-Leffler sums with prescribed poles, and how fast entire functions can grow.
 - **Elliptic functions and modular forms**: doubly periodic functions, and the functions on the upper half-plane at the centre of modern number theory.
 - **Riemann surfaces and uniformisation**: every simply connected Riemann surface is the sphere, the plane or the disc.
 - **Complex dynamics**: Julia sets and the Mandelbrot set.

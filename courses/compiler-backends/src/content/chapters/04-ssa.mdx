@@ -51,7 +51,7 @@ for (const v of promotableVariables) {
 }
 ```
 
-This yields **minimal SSA**: as few φs as possible *given only the def sites*. It may still create φs whose result is never used. Take a variable reassigned inside a loop but never read after it: minimal SSA puts a φ in the loop exit, even though the variable is dead there.
+This yields **minimal SSA**: as few φs as possible *given only the def sites*. It may still create φs whose result is never used. Take a temporary that every iteration of a loop assigns before reading: its definition in the body reaches the loop header, so minimal SSA puts a φ there, even though the variable is dead at that point.
 
 **Pruned SSA** avoids those φs by first computing where each variable is *live*, and skipping any φ placement at a block where the variable is dead. **Semi-pruned SSA** is a cheaper compromise that only considers variables live across some block boundary. Kiln builds pruned SSA by default. Minimal-SSA φs would be removed later by dead-code elimination anyway, but pruning keeps the intermediate IR smaller.
 

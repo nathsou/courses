@@ -124,16 +124,16 @@ Dirichlet’s theorem says each admissible class gets infinitely many primes. In
 If $\gcd(a, q) = 1$, then $\pi(x; q, a) = \#\{p \le x : p \equiv a \pmod q\} \sim \dfrac{\pi(x)}{\varphi(q)}$.
 :::
 
-The proof combines this chapter with Chapters 24–26: one needs $L(1 + it, \chi) \ne 0$ for all real $t$ (the 3–4–1 argument works, exercise 5) and Newman’s method for each $L$-function. Quantitative versions raise new problems. The error term depends on the zeros of $L(s, \chi)$, and the **generalised Riemann Hypothesis** (all nontrivial zeros on $\operatorname{Re}s = \frac12$) would give $\pi(x; q, a) = \frac{\operatorname{Li}(x)}{\varphi(q)} + O(\sqrt x\log(qx))$. Unconditionally, a possible real zero of $L(s, \chi)$ very close to $s = 1$ (a **Siegel zero**) cannot yet be ruled out, and it limits what can be proved when $q$ is large compared with $x$.
+The proof combines this chapter with Chapters 24–26: one needs $L(1 + it, \chi) \ne 0$ for all real $t$ (the 3–4–1 argument works, exercise 5) and Newman’s method for each $L$-function. Quantitative versions raise new problems. The error term depends on the zeros of $L(s, \chi)$, and the **generalised Riemann Hypothesis** (all nontrivial zeros on $\operatorname{Re}s = \frac12$), proved in 2026 together with the case of $\zeta$ (Chapter 28), gives $\pi(x; q, a) = \frac{\operatorname{Li}(x)}{\varphi(q)} + O(\sqrt x\log(qx))$. Before that, nobody could rule out a real zero of $L(s, \chi)$ very close to $s = 1$ (a **Siegel zero**), and this possibility limited what could be proved when $q$ is large compared with $x$.:cite[lean-rh2026,sutherland2026]
 
-How far must one go to find the first prime $\equiv a \pmod q$? Linnik proved in 1944 that it is at most $q^L$ for an absolute constant $L$; the current record is $L = 5$ (Xylouris, 2011). GRH would give about $q^2\log^2q$, and it is conjectured that $q^{1 + \varepsilon}$ suffices.
+How far must one go to find the first prime $\equiv a \pmod q$? Linnik proved in 1944 that it is at most $q^L$ for an absolute constant $L$; the best value reached without GRH is $L = 5$ (Xylouris, 2011). GRH gives about $q^2\log^2q$, and it is conjectured that $q^{1 + \varepsilon}$ suffices.
 
 :::key
 - If $\gcd(a, q) = 1$ there are infinitely many primes $\equiv a \pmod q$, and $\sum_{p \equiv a}1/p$ diverges.
 - Characters $\chi$ modulo $q$ isolate the class $a$: $\frac1{\varphi(q)}\sum_\chi\overline{\chi(a)}\chi(n) = [n \equiv a]$. Their $L$-functions have Euler products, and $\sum_{p \equiv a}p^{-s} = \frac{1}{\varphi(q)}\sum_\chi\overline{\chi(a)}\log L(s, \chi) + O(1)$.
 - The principal character gives the divergence; the others must stay bounded, which is $L(1, \chi) \ne 0$.
 - Complex $\chi$: $\prod_\chi L(s, \chi) \ge 1$ and two zeros would beat one pole. Real $\chi$: $\zeta(s)L(s, \chi)$ has nonnegative coefficients with $a_{m^2} \ge 1$, and Landau’s theorem forbids a cancellation of the pole.
-- The primes are equidistributed among the $\varphi(q)$ classes; error terms involve GRH and possible Siegel zeros.
+- The primes are equidistributed among the $\varphi(q)$ classes; the error term is $O(\sqrt x\log(qx))$ by GRH, which also rules out Siegel zeros.
 :::
 
 :::exercises

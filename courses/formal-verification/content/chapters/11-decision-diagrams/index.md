@@ -5,7 +5,7 @@ summary: 'A Boolean function as a graph that is often small, always canonical, a
 duration: About 1 hour 15 minutes
 ---
 
-SAT solvers answer one question about a formula: is there a model? Sometimes you want the whole function in hand: to compare two functions, to count their models, to take the set of states reachable in one step and combine it with the next. In 1986 Randal Bryant showed that a simple restriction of an old idea, the binary decision diagram, gives a data structure for Boolean functions that is often small, is canonical (each function has exactly one), and supports every operation in time proportional to the sizes of its arguments.:cite[bryant1986,akers1978] Four years later it made model checking of hardware with astronomically many states possible.:cite[burch1990] This chapter is optional; the rest of the course uses SAT and SMT instead, and the last section says why.
+SAT solvers answer one question about a formula: is there a model? Sometimes you want the whole function in hand: to compare two functions, to count their models, to take the set of states reachable in one step and combine it with the next. In 1986 Randal Bryant showed that a simple restriction of an old idea, the binary decision diagram, gives a data structure for Boolean functions that is often small, is canonical (each function has exactly one), and combines two functions with any Boolean operation in time proportional to the product of their sizes.:cite[bryant1986,akers1978] Four years later it made model checking of hardware with astronomically many states possible.:cite[burch1990] This chapter is optional; the rest of the course uses SAT and SMT instead, and the last section says why.
 
 ## From a decision tree to a diagram
 

@@ -131,7 +131,7 @@ $$
 The polygon above makes $n$ turns of angle $\arctan(\theta/n) \approx \theta/n$, so it ends at total angle about $\theta$. Its modulus is $(1 + \theta^2/n^2)^{n/2}$, which tends to $1$.
 :::
 :::level[Proof]
-The argument is exactly $n\arctan(\theta/n) \to \theta$, because $\arctan(u)/u \to 1$ as $u \to 0$. The modulus is $(1 + \theta^2/n^2)^{n/2} = \exp\big(\tfrac n2\log(1 + \theta^2/n^2)\big)$, and $\tfrac n2\log(1 + \theta^2/n^2) \le \theta^2/(2n) \to 0$. So $(1 + i\theta/n)^n \to \cos\theta + i\sin\theta$. Chapter 3 defines $e^z$ for every complex $z$ by its power series and shows that the two definitions agree.
+The argument is exactly $n\arctan(\theta/n) \to \theta$, because $\arctan(u)/u \to 1$ as $u \to 0$. The modulus is $(1 + \theta^2/n^2)^{n/2} = \exp\big(\tfrac n2\log(1 + \theta^2/n^2)\big)$, and $\tfrac n2\log(1 + \theta^2/n^2) \le \theta^2/(2n) \to 0$. So $(1 + i\theta/n)^n \to \cos\theta + i\sin\theta$. Chapter 3 defines $e^z$ for every complex $z$.
 :::
 ::::
 

@@ -19,7 +19,7 @@ A bounded entire function is constant.
 Suppose $|f(z)| \le M$ for all $z$. Cauchy's estimate on the circle of radius $r$ about any point $c$ gives $|f'(c)| \le M/r$. Let $r \to \infty$: $f'(c) = 0$. So $f' = 0$ everywhere, and $f$ is constant (its integral along a segment from $0$ to $z$ is $f(z) - f(0) = 0$).
 :::
 
-So $\sin z$, which is bounded on the real line, must be unbounded somewhere in the plane, and it is: $\sin(iy) = i\sinh y$. Every non-constant entire function is large somewhere. The phase portrait of $e^z$ in Chapter 3 is never zero, but its modulus $e^x$ is unbounded to the right.
+So $\sin z$, which is bounded on the real line, must be unbounded somewhere in the plane, and it is: $\sin(iy) = i\sinh y$. Every non-constant entire function is large somewhere. The function $e^z$ of Chapter 3 is never zero, but its modulus $e^x$ is unbounded to the right.
 
 ## The fundamental theorem of algebra
 
@@ -51,7 +51,7 @@ $$
 Equality throughout forces $|f| = |f(z_0)|$ on every small circle round $z_0$. A holomorphic function of constant modulus on a disc is constant (by the Cauchy–Riemann equations applied to $|f|^2 = u^2 + v^2$). The identity theorem below spreads this from the disc to all of $U$.
 :::
 
-The same argument applied to $1/f$ shows that $|f|$ has no local *minimum* either, except at zeros of $f$. So the only pits are the zeros: the landscape of a holomorphic function is made of pits, slopes and saddles. The saddles sit exactly where $f' = 0$.
+The same argument applied to $1/f$ shows that $|f|$ has no local *minimum* either, except at zeros of $f$. So the only pits are the zeros: the landscape of a holomorphic function is made of pits, slopes and saddles. The saddles sit exactly where $f' = 0$ but $f \neq 0$.
 
 ```quiz
 q: 'Where on the closed unit square $0 \le x, y \le 1$ does $|e^{z}|$ reach its maximum?'

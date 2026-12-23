@@ -20,7 +20,7 @@ Notice the last one: it's not about the past, it's about completion. 了 doesn't
 
 A sentence with verb + 了 usually needs something after the object (a number, a description) or another clause, otherwise it sounds unfinished. 我买了书 hangs in the air; 我买了一本书 or 我买了书就回家 sounds complete.
 
-**To negate, use 没 (or 没有) and drop 了**: 我没买书 (I didn't buy a book). Never 没…了.
+**To negate, use 没 (or 没有) and drop 了**: 我没买书 (I didn't buy a book), not 我没买书了.
 
 To ask, add 了吗？ or 了没有？: 你吃饭了吗？ / 你吃饭了没有？ Have you eaten?
 

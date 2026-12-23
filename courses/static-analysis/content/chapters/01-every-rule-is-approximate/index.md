@@ -144,7 +144,7 @@ Static analysers deal with Rice's theorem by approximating, and there are two di
 
 An **over-approximation** considers more behaviours than the program really has. If the analysis cannot tell whether a variable can be `null` at some point, it assumes it can. Every real crash is then reported, but so are some impossible ones. An analysis that never misses a real problem of its kind is called **sound** (for that property): it has no false negatives, and pays in false positives.
 
-An **under-approximation** considers fewer behaviours than the program has: only the paths a test actually runs, or only the patterns the rule's author thought of. Everything it reports is real, but it misses things. An analysis with no false positives is called **complete** (again, for that property).
+An **under-approximation** considers fewer behaviours than the program has: only the paths a test actually runs, or only the paths up to a certain length. Everything it reports is real, but it misses things. An analysis with no false positives is called **complete** (again, for that property).
 
 Rice's theorem says no analysis of a non-trivial property is both sound and complete. In the vocabulary used throughout the course:
 

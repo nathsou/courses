@@ -13,7 +13,7 @@ In English those are three moods of the same syllable. In Mandarin they are thre
 
 > 妈妈骂马吗？ *Is Mum scolding the horse?*
 
-Five syllables, four of them some kind of *ma*, and a native speaker hears no ambiguity at all. By the end of this lesson, neither will you. Tap any Chinese in this course to hear it and see what it means.
+Five syllables, every one of them some kind of *ma*, and a native speaker hears no ambiguity at all. By the end of this lesson, neither will you. Tap any Chinese in this course to hear it and see what it means.
 
 ## Pitch carries meaning
 

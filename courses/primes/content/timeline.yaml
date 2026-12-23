@@ -198,9 +198,14 @@
   title: De Bruijn–Newman
   people: Brad Rodgers, Terence Tao
   chapter: riemann-hypothesis
-  text: '$\Lambda \ge 0$: the Riemann Hypothesis, if true, is only barely so.'
+  text: '$\Lambda \ge 0$: the Riemann Hypothesis is only barely true.'
 - year: 2021
   title: RH verified to 3 × 10¹²
   people: Dave Platt, Tim Trudgian
   chapter: zeros
   text: 'Every zero of ζ with imaginary part up to $3 \times 10^{12}$ lies on the critical line.'
+- year: 2026
+  title: The Riemann Hypothesis is proved
+  people: Levent Alpöge
+  chapter: riemann-hypothesis
+  text: 'For ζ and every Dirichlet $L$-function: a proof found with the AI model Claude and checked in Lean.'

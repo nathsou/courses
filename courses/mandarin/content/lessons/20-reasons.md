@@ -128,8 +128,8 @@ items:
     answer: 0
   - prompt: "\"The doctor told me to drink more water\""
     options: [医生让我多喝水。, 医生告诉我多喝水。, Both are fine.]
-    answer: 2
-    explain: 让 (made me) and 告诉 (told me) both work here.
+    answer: 0
+    explain: 让 is the word for telling someone to do something. 告诉 passes on information; with an instruction it needs 要, as in 医生告诉我要多喝水.
   - prompt: "\"What does this word mean?\""
     options: [这个词是什么意思？, 这个词懂什么？, 这个词意思吗？]
     answer: 0

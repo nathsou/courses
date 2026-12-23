@@ -175,7 +175,7 @@ In the last proof, matching `h : a = b` against `rfl` unifies `b` with `a` (the 
 
 ### Leibniz equality is equivalent
 
-In Chapter 9 equality was *defined* à la Leibniz: `x = y` meant `∀ P, P x → P y`. The two definitions are logically equivalent: `Eq.rec` gives Leibniz's principle, and conversely instantiating Leibniz's `P` with `fun z => x = z` turns `rfl : x = x` into `x = y`. The inductive definition is preferred because it has better properties with respect to computation and universes (Leibniz equality lives in a higher universe than its arguments when they are large).
+In Chapter 9 equality was *defined* à la Leibniz: `x = y` meant `∀ P, P x → P y`. The two definitions are logically equivalent: `Eq.rec` gives Leibniz's principle, and conversely instantiating Leibniz's `P` with `fun z => x = z` turns `rfl : x = x` into `x = y`. The inductive definition is preferred because it can do more. `Eq.rec` also eliminates into `Type`: it turns a `Vec α n` into a `Vec α m` when `n = m`. Leibniz's version, as stated with `P` valued in `Prop`, only transports propositions.
 
 ## Definitional and propositional equality
 

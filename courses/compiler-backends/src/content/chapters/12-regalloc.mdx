@@ -91,7 +91,7 @@ Hack, Grund and Goos (2006) built on this, and similar results came independentl
 This design is used in libFirm and has influenced JIT allocators.
 
 <Aside kind="llvm">
-<p>GCC’s allocator, IRA (Makarov, 2008), is a regional graph-colouring allocator: it colours loop regions bottom-up and pushes costs between regions. LLVM moved from linear scan to its “greedy” allocator in 2011. That allocator is not graph colouring: it assigns live ranges in priority order, evicting and <i>splitting</i> ranges when stuck (next chapter).</p>
+<p>GCC’s allocator, IRA (Makarov, 2008), is a regional graph-colouring allocator: it colours nested loop regions top-down, from the whole function into its inner loops, and moves values between registers and memory at the region borders. LLVM moved from linear scan to its “greedy” allocator in 2011. That allocator is not graph colouring: it assigns live ranges in priority order, evicting and <i>splitting</i> ranges when stuck (next chapter).</p>
 </Aside>
 
 <Callout kind="key">

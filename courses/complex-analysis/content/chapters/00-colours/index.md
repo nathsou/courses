@@ -96,7 +96,7 @@ Phase portraits work for every function in this course, not just polynomials. He
 
 ::portrait{expr="zeta(z)" title="A glimpse of the zeta function" subtitle="The strip from height 9 to 27. The zeros on the dashed line Re z = 1/2 are the subject of the Riemann Hypothesis." x=0.5 y=18 w=9 aspect=0.9 mode="phase" vline=0.5}
 
-Look for the points where all the colours meet. There are some on the negative real axis, at $-2, -4, -6, \ldots$, and then a column of them going up the vertical line where the real part is $\frac12$. In 1859 Bernhard Riemann suggested that all the zeros off the real axis lie on that line. That is the Riemann Hypothesis, and in 2026 it was proved true. Getting there takes fifteen chapters:
+Look for the points where all the colours meet: a column of them goes up the vertical line where the real part is $\frac12$. (There are others outside this picture, on the negative real axis, at $-2, -4, -6, \ldots$) In 1859 Bernhard Riemann suggested that all the zeros off the real axis lie on that line. That is the Riemann Hypothesis, and in 2026 it was proved true. Getting there takes fifteen chapters:
 
 1. **Numbers and pictures** (Chapters 1–3): complex numbers, ways of drawing functions, the exponential and the logarithm.
 2. **Derivatives** (Chapters 4–6): what it means for a complex function to be differentiable, and the surprising rigidity that follows.

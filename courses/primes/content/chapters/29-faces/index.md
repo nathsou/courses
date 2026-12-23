@@ -8,7 +8,7 @@ theorems: [RH ⇔ M(x) = O(x^(1/2+ε)), Mertens’ conjecture is false (Odlyzko�
 techniques: [Dirichlet series and summatory functions, the matrix determinant lemma, extremal arithmetic functions]
 ---
 
-The Riemann Hypothesis has an unusual number of equivalent formulations, some of which make no mention of complex numbers at all. This chapter collects the most striking ones. Each is a different window on the same fact, and some suggested lines of attack that turned out to be dead ends.
+The Riemann Hypothesis has an unusual number of equivalent formulations, some of which make no mention of complex numbers at all. This chapter collects the most striking ones. Since the proof of 2026 (Chapter 28) they are all theorems. Each is a different window on the same fact, and some suggested lines of attack that turned out to be dead ends.
 
 ## The Möbius walk
 
@@ -63,7 +63,7 @@ $\det A_n = M(n)$. Hence RH is equivalent to $\det A_n = O(n^{1/2 + \varepsilon}
 Let $D$ be the divisibility matrix, $d_{ij} = 1$ if $i \mid j$ and $0$ otherwise. It is upper triangular with ones on the diagonal, so $\det D = 1$, and Möbius inversion (Chapter 19) says its inverse is $D^{-1}_{ij} = \mu(j/i)$ when $i \mid j$ and $0$ otherwise. The first column of $D$ is $e_1$ (only $1$ divides $1$), while the first column of $A_n$ is all ones; elsewhere they agree. So $A_n = D + u\,e_1^{\mathsf T}$ with $u = \mathbf 1 - e_1$. By the **matrix determinant lemma**, $\det(D + ue_1^{\mathsf T}) = \det D\,(1 + e_1^{\mathsf T}D^{-1}u)$. The first row of $D^{-1}$ is $(\mu(1), \mu(2), \ldots, \mu(n))$, so $e_1^{\mathsf T}D^{-1}u = \mu(2) + \cdots + \mu(n) = M(n) - 1$, and $\det A_n = M(n)$.
 :::
 
-The determinant of a matrix whose entries are $0$ and $1$ in a simple pattern grows no faster than $n^{1/2 + \varepsilon}$, if and only if RH holds. Its spectrum has been studied in the hope of attacking RH this way: the eigenvalue $1$ has multiplicity $n - \lfloor\log_2n\rfloor - 1$ and the largest eigenvalue is about $\sqrt n$, but the remaining eigenvalues, which control the determinant, have resisted analysis.
+The determinant of a matrix whose entries are $0$ and $1$ in a simple pattern grows no faster than $n^{1/2 + \varepsilon}$, if and only if RH holds. Its spectrum has been studied in the hope of proving RH this way: the eigenvalue $1$ has multiplicity $n - \lfloor\log_2n\rfloor - 1$ and the largest eigenvalue is about $\sqrt n$, but the remaining eigenvalues, which control the determinant, have resisted analysis.
 
 ## Sums of divisors: Robin and Lagarias
 
@@ -78,7 +78,7 @@ $$\sigma(n) < e^\gamma\,n\log\log n \qquad\text{for every } n > 5040.$$
 
 ::robin-plot
 
-Guy Robin also proved, unconditionally, that $\sigma(n) < e^\gamma n\log\log n + \frac{0.6483\,n}{\log\log n}$ for $n \ge 3$.:cite[robin1984] If RH is false, there are infinitely many exceptions; the first would have to be enormous, since the inequality has been checked far beyond $10^{10}$ for the numbers most likely to violate it. In 2002 Jeffrey Lagarias rewrote the criterion with no constants at all, using the harmonic numbers $H_n = 1 + \frac12 + \cdots + \frac1n$.:cite[lagarias2002]
+Guy Robin also proved, unconditionally, that $\sigma(n) < e^\gamma n\log\log n + \frac{0.6483\,n}{\log\log n}$ for $n \ge 3$.:cite[robin1984] If RH were false, there would be infinitely many exceptions. Since RH was proved in 2026 (Chapter 28), there are none: Robin’s inequality holds for every $n > 5040$. In 2002 Jeffrey Lagarias rewrote the criterion with no constants at all, using the harmonic numbers $H_n = 1 + \frac12 + \cdots + \frac1n$.:cite[lagarias2002]
 
 :::theorem{name="Lagarias’ criterion" who="Lagarias" year=2002 status=stated}
 The Riemann Hypothesis is true if and only if, for every $n \ge 1$,

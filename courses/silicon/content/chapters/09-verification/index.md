@@ -32,18 +32,18 @@ options:
 ```
 :::
 
-The counter below has a bug, the most common kind: an off-by-one. A test bench drives it and a correct reference model with the same random inputs and compares them every cycle. Run it with the default settings, then with more cycles, then with fewer resets. Then press the button that proves.
+The counter below has a bug, the most common kind: an off-by-one. A test bench drives it and a correct reference model with the same random inputs and compares them every cycle. Run it with the default settings and a few different seeds, then with more cycles, then with more frequent resets. Then press the button that proves.
 
 ::bug-hunt
 
-With resets in a fifth of the cycles and the counter enabled half the time, the bug is almost never found: to show it, the counter must be enabled nine times in a row without a reset, and then once more. The coverage bins show why: the values near 9 are rarely reached, and the corner case, "enabled while at 9", almost never. The proof does not sample. It explores every state the counter can reach, and finds the shortest path to the failure: eleven cycles.
+With resets in a fifth of the cycles and the counter enabled half the time, a run of 50 cycles usually misses the bug: about seven runs in eight pass. To show it, the counter must be enabled nine times with no reset in between, and then once more. The coverage bins show why: the values near 9 are rarely reached, and the corner case, "enabled while at 9", more rarely still. With 2 000 cycles the bug is nearly always found; raise the chance of a reset to a half and even 2 000 cycles nearly always miss it. This counter has only four bits. In a real design the unlucky sequence can be so long that no amount of random simulation reaches it. The proof does not sample. It explores every state the counter can reach, and finds the shortest path to the failure: eleven cycles.
 
 ## Why verification dominates
 
 A software bug found after release is fixed with a patch. A logic bug found after tape-out means new masks, at millions to tens of millions of dollars for a leading-edge process, and months while new wafers go through the fab, while competitors ship. A bug found after customers have the chips can cost far more.
 
 :::history{year=1994 title="The Pentium division bug" people="Thomas Nicely"}
-In 1994 Thomas Nicely, a mathematician at Lynchburg College computing sums of reciprocals of twin primes, found that his Pentium processor sometimes divided wrongly, in about the fourth significant digit. Intel's floating-point divider used the SRT algorithm, which looks up partial quotients in a table; five entries of the table had been left out. Only about one division in nine billion random ones was affected, so ordinary testing had missed it.:cite[edelman1997] After a public outcry Intel offered to replace every affected chip and took a charge of $475 million. Formal proof of arithmetic units became routine in the industry soon after.
+In 1994 Thomas Nicely, a mathematician at Lynchburg College computing sums of reciprocals of twin primes, found that his Pentium processor sometimes divided wrongly. His own result was off after about nine significant digits; divisions were soon found that went wrong after only four. Intel's floating-point divider used the SRT algorithm, which looks up partial quotients in a table; five entries of the table had been left out. Only about one division in nine billion random ones was affected, so ordinary testing had missed it.:cite[edelman1997] After a public outcry Intel offered to replace every affected chip and took a charge of $475 million. Formal proof of arithmetic units became routine in the industry soon after.
 :::
 
 So chip projects spend more effort on verification than on design: separate verification teams, often larger than the design teams, and simulation farms running around the clock. Even so, industry surveys find that fewer than a third of chip projects get working silicon from their first tape-out.:cite[foster2022]
@@ -147,7 +147,7 @@ How does a tool prove an assertion for every input sequence, without enumerating
 
 ::state-space
 
-That is **explicit-state model checking**. Breadth-first search also gives the shortest counterexample, which is why the proof's waveform is as short as possible. The counter has 16 possible states, of which 10 (or 11, with the bug) are reachable, and 4 input combinations: 64 transitions to check. The trouble is growth. Each flip-flop doubles the number of states, and a processor core has hundreds of thousands of flip-flops. Nobody enumerates $2^{100\,000}$ states.
+That is **explicit-state model checking**. Breadth-first search also gives the shortest counterexample, which is why the proof's waveform is as short as possible. The counter has 16 possible states, of which 10 (or 11, with the bug) are reachable, and there are 4 input combinations: 40 transitions to check (or 44). The trouble is growth. Each flip-flop doubles the number of states, and a processor core has hundreds of thousands of flip-flops. Nobody enumerates $2^{100\,000}$ states.
 
 Real formal tools avoid enumeration. They encode "there is a sequence of $k$ cycles from power-on to a state where the assertion fails" as a Boolean formula and hand it to a **SAT solver**, which searches the space of assignments cleverly instead of exhaustively (**bounded model checking**). They prove that an assertion, if true in some state, remains true after any cycle (**induction**), so that no depth bound is needed. And they use the structure of the design to cut the problem into pieces. Formal verification is used everywhere proof is cheaper than doubt: arithmetic units, cache-coherence protocols, bus interfaces, and above all **equivalence checking**.
 

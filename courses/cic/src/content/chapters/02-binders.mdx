@@ -144,7 +144,7 @@ For completeness, here are the main alternatives you may meet:
 - **Nominal techniques**: names with a formal theory of swapping and freshness, used for instance in Isabelle's Nominal package.
 - **Normalisation by evaluation**, which we meet again in Chapter 17: evaluate terms into a semantic domain of host-language closures, and read the result back into syntax. It sidesteps substitution during evaluation entirely.
 
-<Exercise id="binders:church" kind="lambda" title="Reading indices" code={`-- λ λ 1 0 as a named term:
+<Exercise id="binders:church" kind="lambda" title="Reading indices" code={`-- this is λ λ 0; change it to λ λ 1:
 K' = λa b. b
 K' TRUE FALSE`} expect="TRUE" hint="Index 1 refers to the outer binder, index 0 to the inner one." solution={`K' = λa b. a
 K' TRUE FALSE`}>

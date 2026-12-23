@@ -189,6 +189,13 @@ meg2016:
   venue: European Physical Journal C 76, 434
   url: https://arxiv.org/abs/1606.08168
   note: B(μ⁺ → e⁺γ) < 4.2 × 10⁻¹³ at 90 % confidence, from 7.5 × 10¹⁴ stopped muons.
+meg2025:
+  authors: K. Afanaciev et al. (MEG II Collaboration)
+  year: 2025
+  title: New limit on the μ⁺ → e⁺γ decay with the MEG II experiment
+  venue: European Physical Journal C 85, 1177
+  url: https://arxiv.org/abs/2504.15711
+  note: B(μ⁺ → e⁺γ) < 1.5 × 10⁻¹³ at 90 % confidence, from the 2021 and 2022 runs.
 heisenberg1932:
   authors: Werner Heisenberg
   year: 1932

@@ -210,7 +210,7 @@ hints:
 
 **Deterministic for bounded inputs.** For numbers below a fixed bound, a fixed set of bases is enough, because the smallest strong pseudoprimes to several bases at once have been found by exhaustive search. Testing bases $2, 3, 5, 7$ is correct for all $n < 3{,}215{,}031{,}751$, the first thirteen primes as bases are correct below about $3.3 \times 10^{24}$,:cite[sorenson-webster] and testing with the first twelve primes suffices for every 64-bit integer. The course library uses this.
 
-**Under the Riemann Hypothesis.** If the generalised Riemann Hypothesis (Chapter 33) is true, every odd composite $n$ has a strong witness below $2(\log n)^2$, so testing those bases is a deterministic polynomial-time algorithm (Miller 1976, with the constant from Bach 1990).:cite[miller1976,bach1990] This was one of the first places where the Riemann Hypothesis mattered for computer science.
+**From the Riemann Hypothesis.** The generalised Riemann Hypothesis (Chapter 33) implies that every odd composite $n$ has a strong witness below $2(\log n)^2$, so testing those bases is a deterministic polynomial-time algorithm (Miller 1976, with the constant from Bach 1990).:cite[miller1976,bach1990] This was one of the first places where the Riemann Hypothesis mattered for computer science. For fifty years the guarantee was conditional; the 2026 proof of the hypothesis for Dirichlet $L$-functions (Chapter 28) removes the condition.:cite[lean-rh2026,sutherland2026]
 
 **Baillie–PSW.** Most software (Mathematica, PARI/GP, many cryptography libraries) combines one Miller–Rabin round to base $2$ with a different kind of test, a “strong Lucas probable prime” test (Chapter 10 introduces Lucas sequences). No composite is known that passes both, and every composite below $2^{64}$ has been checked.:cite[psw1980]
 
@@ -220,7 +220,7 @@ hints:
 - Fermat test: $a^{n-1} \not\equiv 1 \pmod n$ proves $n$ composite. Pseudoprimes exist, and Carmichael numbers fool every base coprime to them (Korselt: squarefree with $p - 1 \mid n - 1$). There are infinitely many.
 - Miller–Rabin also checks the square roots of $1$ along the way: modulo a prime only $\pm 1$ square to $1$.
 - Every odd composite has at least half (in fact three quarters) of all bases as strong witnesses, so $k$ random rounds err with probability at most $4^{-k}$.
-- Fixed small sets of bases are provably correct below known bounds; under the generalised Riemann Hypothesis, bases below $2(\log n)^2$ always suffice.
+- Fixed small sets of bases are provably correct below known bounds; by the generalised Riemann Hypothesis (proved for Dirichlet $L$-functions in 2026), bases below $2(\log n)^2$ always suffice.
 :::
 
 :::exercises

@@ -135,7 +135,7 @@ Taking logarithms, $\frac{n}{3}\log 4 < (\sqrt{2n} + 2)\log(2n)$. The left side 
 :::
 ::::
 
-Bertrand’s postulate is a statement about gaps: $p_{k+1} < 2p_k$. The prime number theorem gives much more ($p_{k+1}/p_k \to 1$). How short an interval $(x, x + h]$ is guaranteed to contain a prime is a hard question. The best unconditional result is that $h = x^{0.525}$ works for large $x$ (Baker, Harman and Pintz, 2001); the Riemann Hypothesis would give about $\sqrt{x}\log x$; and **Legendre’s conjecture**, that there is always a prime between $n^2$ and $(n + 1)^2$, is still open.:cite[bhp2001]
+Bertrand’s postulate is a statement about gaps: $p_{k+1} < 2p_k$. The prime number theorem gives much more ($p_{k+1}/p_k \to 1$). How short an interval $(x, x + h]$ is guaranteed to contain a prime is a hard question. For a quarter of a century the best unconditional result was that $h = x^{0.525}$ works for large $x$ (Baker, Harman and Pintz, 2001). The Riemann Hypothesis, proved in 2026 (Chapter 28), gives about $\sqrt{x}\log x$. That is still not enough for **Legendre’s conjecture**, that there is always a prime between $n^2$ and $(n + 1)^2$: it needs $h$ of about $2\sqrt x$, and it is open.:cite[bhp2001]
 
 :::key
 - $\Lambda(n) = \log p$ on prime powers; $\theta(x) = \sum_{p \le x}\log p$ and $\psi(x) = \sum_{n \le x}\Lambda(n)$. The statements $\pi(x) \sim x/\log x$, $\theta(x) \sim x$, $\psi(x) \sim x$ are equivalent.

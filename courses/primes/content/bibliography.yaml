@@ -40,6 +40,24 @@ clay:
   year: 2000
   title: The Millennium Prize Problems — the Riemann Hypothesis
   url: https://www.claymath.org/millennium/riemann-hypothesis/
+lean-rh2026:
+  authors: Lean FRO and Mathlib Initiative
+  year: 2026
+  title: Lean verification of the Riemann Hypothesis
+  venue: Lean community blog, 21 November 2026
+  url: https://leanprover-community.github.io/blog/posts/riemann-hypothesis/
+sutherland2026:
+  authors: Andrew V. Sutherland
+  year: 2026
+  title: Verification files for the Lean proof of the Riemann Hypothesis
+  venue: Massachusetts Institute of Technology; lists the five theorems checked, for ζ and for Dirichlet L-functions
+  url: https://math.mit.edu/~drew/grh/
+banks2026:
+  authors: William D. Banks
+  year: 2026
+  title: The Alpöge–Claude proof of the Riemann hypothesis
+  venue: arXiv:2612.09198
+  url: https://arxiv.org/abs/2612.09198
 euclid:
   authors: Euclid (tr. T. L. Heath)
   year: c. 300 BC

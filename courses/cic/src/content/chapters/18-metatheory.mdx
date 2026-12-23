@@ -17,7 +17,7 @@ They depend on each other in a precise way:
 - **Normalisation + confluence ⇒ decidable conversion.** To decide $A \equiv B$ (for β, δ, ι, ζ), normalise both and compare. (η and proof irrelevance need a slightly more careful algorithm, but the idea is the same.)
 - **Decidable conversion ⇒ decidable type checking**, because the typing rules are syntax-directed except for conversion.
 
-So everything rests on strong normalisation. That is why every chapter asked "does this still terminate?", and why the kernel's restrictions are exactly those needed to keep it true.
+So everything rests on strong normalisation. That is why every chapter asked "does this still terminate?", and why the kernel's restrictions are there to keep it true. (Lean's own theory gives up a little of it, as the last section explains, and its consistency is proved in another way.)
 
 ## Breaking it
 
@@ -45,7 +45,8 @@ The model interprets `Prop` proof-irrelevantly and `Type` classically, which is 
 
 Adding features to a type theory can compromise the nice properties even when consistency survives. Lean 4 knowingly accepts some such compromises in exchange for convenience:
 
-- **Definitional equality is not transitive.** Chapter 14 showed a case: `pick (inl …) ≡ pick (inr …)` by proof irrelevance and `pick (inr …) ≡ false` by computation, yet the kernel does not accept `pick (inl …) ≡ false`. Abel and Coquand (2020) showed that with proof irrelevance, impredicative `Prop` and `Acc`'s large elimination, definitional equality is in fact **undecidable** — the kernel's algorithm is a sound but incomplete approximation of the declarative rules.
+- **Normalisation fails.** Abel and Coquand (2020) found a term that reduces forever, using only an impredicative `Prop`, proof irrelevance and casts along proofs of equality. It needs a false hypothesis or an axiom such as `propext`, and it does not give a proof of `False`; but the implication "normalisation ⇒ consistency" is no help here, which is why the consistency of Lean's theory is proved with a model.
+- **Definitional equality is undecidable, and the kernel's version is not transitive.** Carneiro (2019) showed that proof irrelevance together with the large elimination of `Acc` makes definitional equality, as the rules declare it, **undecidable**. The kernel's algorithm is a sound but incomplete approximation. One symptom is that it can accept `a ≡ b` and `b ≡ c` and refuse `a ≡ c`. Chapter 14 showed the mechanism with `pick`, which needed an unsound switch; in Lean itself the examples use `Acc.rec`, where replacing one accessibility proof by another decides whether the recursion can compute.
 - **Subject reduction fails** in corner cases, as a consequence: reduction can turn a well-typed term into one the algorithm does not accept.
 - **Canonicity fails with axioms.** A closed term built with `Classical.choice` or `propext` may be stuck: the kernel cannot compute it to a constructor.
 
@@ -63,8 +64,8 @@ None of these affect consistency: the model still exists. They are the price of 
 - The key properties are subject reduction, confluence, strong normalisation, consistency, decidability and canonicity; normalisation implies consistency and, with confluence, decidability.
 - Each kernel restriction blocks a known route to inconsistency; the course kernel lets you lift them and see the paradoxes appear.
 - CIC is proved consistent by normalisation arguments (Werner) or by set-theoretic models; Lean's theory is equiconsistent with ZFC plus countably many inaccessibles.
-- Lean trades a few tidy properties (transitivity and decidability of definitional equality, canonicity with axioms) for convenience, without compromising consistency.
+- Lean trades a few tidy properties (normalisation, transitivity and decidability of definitional equality, canonicity with axioms) for convenience, without compromising consistency.
 
 <History title="The metatheory of CIC">
-Coquand and Gallier proved strong normalisation of CoC in 1990 with a modular proof; Werner's thesis (1994) extended normalisation to CIC; his *Sets in types, types in sets* (1997) established the relationship with set theory. The MetaCoq project (from 2018) formalised Coq's metatheory, including a verified type checker, inside Coq, under the assumption of strong normalisation. Abel and Coquand's *Failure of normalization in impredicative type theory with proof-irrelevant propositional equality* (2020) showed the limits of definitional proof irrelevance; Carneiro's *The Type Theory of Lean* (2019) is the standard reference for Lean's metatheory.
+Coquand and Gallier proved strong normalisation of CoC in 1990 with a modular proof; Werner's thesis (1994) extended normalisation to CIC; his *Sets in types, types in sets* (1997) established the relationship with set theory. The MetaCoq project (from 2018, now called MetaRocq) formalised Coq's metatheory, including a verified type checker, inside Coq, under the assumption of strong normalisation. Abel and Coquand's *Failure of normalization in impredicative type theory with proof-irrelevant propositional equality* (2020) showed the limits of definitional proof irrelevance; Carneiro's *The Type Theory of Lean* (2019) is the standard reference for Lean's metatheory.
 </History>

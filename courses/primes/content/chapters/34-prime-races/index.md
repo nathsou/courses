@@ -26,13 +26,13 @@ a sum over the nontrivial zeros $\rho_\chi$ of $L(s, \chi)$. There is no main te
 $$\sum_{\substack{p^k \le x\\ p^k \equiv 3\ (4)}}\log p - \sum_{\substack{p^k \le x\\ p^k \equiv 1\ (4)}}\log p = -\psi(x, \chi_{-4}).$$
 Now pass from prime powers to primes, as in Chapter 30. The prime squares $p^2$ are all $\equiv 1 \pmod 4$, never $\equiv 3$. So counting prime powers gives the class $1$ an unfair bonus of about $\sum_{p \le \sqrt x}\log p \approx \sqrt x$, and removing it shifts the balance in favour of $3$:
 $$\pi(x; 4, 3) - \pi(x; 4, 1) \approx \frac{\sqrt x}{\log x}\left(1 + \sum_{\gamma}2\operatorname{Re}\frac{x^{i\gamma}}{\rho}\right),$$
-the sum over the zeros $\rho = \frac12 + i\gamma$ of $L(s, \chi_{-4})$ with $\gamma > 0$, assuming GRH. This is exactly the shape of the formula for $\pi(x) - \operatorname{li}(x)$ in Chapter 30, with the bias $+1$ in favour of the **non-squares**: in every race between a class of quadratic non-residues and a class of residues, the residues receive the prime squares, and the non-residues lead on average.
+the sum over the zeros $\rho = \frac12 + i\gamma$ of $L(s, \chi_{-4})$ with $\gamma > 0$, using GRH (Chapter 33). This is exactly the shape of the formula for $\pi(x) - \operatorname{li}(x)$ in Chapter 30, with the bias $+1$ in favour of the **non-squares**: in every race between a class of quadratic non-residues and a class of residues, the residues receive the prime squares, and the non-residues lead on average.
 
 The size of the bias relative to the waves decides how often the leader changes. For $\pi$ against $\operatorname{li}$, the lowest zero of $\zeta$ is at height $14.13$, the waves are small, and the first reversal is near $10^{316}$. The lowest zero of $L(s, \chi_{-4})$ is at height $6.02$, its wave is more than twice as large, and the first reversal comes at $26{,}861$. The lowest zero for the character modulo $3$ is at height $8.04$, which is why that race waits until $6 \times 10^{11}$.
 
 ## How often does each class lead?
 
-Use logarithmic density, as in Chapter 30. Michael Rubinstein and Peter Sarnak showed in 1994 that, under GRH and the hypothesis that the ordinates of the zeros of the relevant $L$-functions are linearly independent over $\Q$, every such race has a logarithmic density, and they computed them.:cite[rubinstein-sarnak1994]
+Use logarithmic density, as in Chapter 30. Michael Rubinstein and Peter Sarnak showed in 1994 that, under GRH and the hypothesis that the ordinates of the zeros of the relevant $L$-functions are linearly independent over $\Q$, every such race has a logarithmic density, and they computed them.:cite[rubinstein-sarnak1994] GRH was proved in 2026 (Chapter 28); linear independence is still a hypothesis.
 
 :::theorem{name="Rubinstein–Sarnak" year=1994 status=stated}
 Assume GRH and linear independence of the zeros. Then the set of $x$ with $\pi(x; 4, 3) > \pi(x; 4, 1)$ has logarithmic density $0.9959\ldots$, and the set with $\pi(x; 3, 2) > \pi(x; 3, 1)$ has logarithmic density $0.9990\ldots$

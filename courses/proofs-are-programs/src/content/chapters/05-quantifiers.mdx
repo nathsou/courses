@@ -75,7 +75,7 @@ The `by omega` at the end proves `n + 2 = 2 * (k + 1)` from `hk : n = 2 * k`, by
 
 ## The order of quantifiers
 
-"For every `y` there is an `x`" and "there is an `x` for every `y`" are different statements. The first lets `x` depend on `y`; the second asks for one `x` that works for all `y`. The second implies the first, and the proof shows why: the same `x` works for every `y`.
+"For every `y` there is an `x`" and "there is one `x` that works for every `y`" are different statements. The first lets `x` depend on `y`; the second asks for one `x` that works for all `y`. The second implies the first, and the proof shows why: the same `x` works for every `y`.
 
 ```lean
 theorem exists_forall {α β : Type} (r : α → β → Prop) :

@@ -114,7 +114,7 @@ X_0 = \frac{G}{\lVert G \rVert_F}, \qquad X_{k+1} = a X_k + b\, (X_k X_k^\top) X
 $$
 :::
 
-Because each term is $X$ times a polynomial in $X X^\top$, the iteration keeps the singular vectors and applies the scalar polynomial $p(s) = as + bs^3 + cs^5$ to each singular value. The coefficients are chosen so that five iterations take anything in $(0, 1]$ to roughly 1.
+Because each term is $X$ times a polynomial in $X X^\top$, the iteration keeps the singular vectors and applies the scalar polynomial $p(s) = as + bs^3 + cs^5$ to each singular value. The coefficients are chosen to be fast rather than exact: five iterations take any singular value between about 0.002 and 1 to somewhere between 0.68 and 1.2. Smaller ones grow by a factor of up to $a^5 \approx 485$ but do not get all the way.
 
 ::muon-spectrum
 

@@ -24,7 +24,7 @@ Between Pascal's sautoir and a transistor in a chip there are ten powers of ten 
 
 ## The bridge: relays and valves
 
-The machines that replaced gears did not appear from nowhere. The **relay**, an electromagnet that pulls a switch contact, had been switching telephone calls since the 1890s. Zuse's Z3 of 1941 was built from some 2 600 of them; in the United States, Howard Aiken's Harvard Mark I (1944) combined relays with rotating counter wheels driven by a long shaft, a calculator still half made of gears. A relay switches in about ten milliseconds, a hundred times faster than a lever and a weight, and electricity, not a linkage, carries its result to the next relay.
+The machines that replaced gears did not appear from nowhere. The **relay**, an electromagnet that pulls a switch contact, had been switching telephone calls since the 1890s. Zuse's Z3 of 1941 was built from some 2 600 of them; in the United States, Howard Aiken's Harvard Mark I (1944) combined relays with rotating counter wheels driven by a long shaft, a calculator still half made of gears. A relay switches in about ten milliseconds, ten times faster than a lever and a weight, and electricity, not a linkage, carries its result to the next relay.
 
 The **vacuum valve** (tube) switches with no moving parts at all: electrons crossing a vacuum, steered by the voltage on a grid. Colossus, at Bletchley Park in 1944, used about 2 400 of them to break German teleprinter ciphers; ENIAC, finished in Philadelphia in 1945 to compute the artillery tables that the differential analysers could not produce fast enough, used about 17 500, and did 5 000 ten-digit additions a second. A valve switches in about a microsecond.
 
@@ -36,7 +36,7 @@ To switch, a mechanical part must move: a mass m pushed a distance d by a force 
 
 > t = √(2md / F)
 
-A lever of 20 grams, moved 2 centimetres by a force of a few newtons, takes a few hundredths of a second: about the time of a Pascaline's carry. An electrical switch moves electrons, whose mass is negligible: what limits it is how fast charge can flow in and out of the next switch's input.
+A lever of 20 grams, moved 2 centimetres by a force of a few newtons, takes one or two hundredths of a second. A Pascaline's carry takes about a tenth, because its lever is lifted by hand and then falls under its own weight. An electrical switch moves electrons, whose mass is negligible: what limits it is how fast charge can flow in and out of the next switch's input.
 
 But look at how t depends on size. Shrink a part by a factor s: its mass falls as s³, the distance it must move as s, and the force its material can safely carry (stress times cross-section) as s². So t ∝ √(s³ · s / s²) = s. **A mechanical part switches faster in proportion as it shrinks.**
 

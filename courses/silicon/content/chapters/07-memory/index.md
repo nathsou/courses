@@ -69,7 +69,7 @@ A flip-flop samples its input at the edge, but not in an instant. The data must 
 
 Change D inside the window and the master latch closes while its loop is somewhere near its balance point: the loop of the first widget, started near the middle. The output hangs between 0 and 1 and takes longer to settle, or even goes the wrong way. This is **metastability**. Within a synchronous design it is prevented by timing: every path is checked so that data always arrives before the setup time (chapter 12).
 
-But some inputs cannot be timed: a button press, a packet arriving from another chip, a signal from a part of the chip running on a different clock. Sooner or later one of them changes inside the window. The defence is a **synchroniser**: two or more flip-flops in a row, so that a first flip-flop that goes metastable has a whole extra clock cycle to resolve before anything uses its output. Because the settling time is logarithmic, the chance of still being undecided falls exponentially with the time allowed. In the widget, at 4 GHz, a single flip-flop sampling a signal that toggles at 100 MHz fails about once an hour; with two in a row, the expected time between failures exceeds the age of the universe.
+But some inputs cannot be timed: a button press, a packet arriving from another chip, a signal from a part of the chip running on a different clock. Sooner or later one of them changes inside the window. The defence is a **synchroniser**: two or more flip-flops in a row, so that a first flip-flop that goes metastable has a whole extra clock cycle to resolve before anything uses its output. Because the settling time is logarithmic, the chance of still being undecided falls exponentially with the time allowed. In the widget, at 4 GHz, a single flip-flop sampling a signal that toggles at 100 MHz fails about once an hour; with two in a row, the expected time between failures is about four billion years. Halve the clock frequency and even a single flip-flop would do: the exponential does all the work.
 
 ```answer
 id: memory/mtbf
@@ -121,7 +121,7 @@ a few tens of millivolts, which a sense amplifier must resolve. Sharing the char
 ::dram-cell
 
 :::fab[Capacitors standing on end]
-A useful DRAM capacitor needs some ten femtofarads, but the cell around it measures only a few tens of nanometres across. The capacitors are therefore built upwards, as tall, thin cylinders of metal coated with a high-permittivity dielectric, many times taller than they are wide. Etching and filling millions of such holes uniformly across a wafer is one of the hardest steps in all of chipmaking (chapter 15).
+A useful DRAM capacitor needs some ten femtofarads, but the cell around it measures only a few tens of nanometres across. The capacitors are therefore built upwards, as tall, thin cylinders of metal coated with a high-permittivity dielectric, many times taller than they are wide. Etching and filling trillions of such holes uniformly across a wafer is one of the hardest steps in all of chipmaking (chapter 15).
 :::
 
 Neither SRAM nor DRAM survives a power cut. **Flash memory**, in solid-state drives and phones, traps charge in an insulated layer inside a transistor's gate stack, where it stays for years; the stored charge shifts the transistor's threshold, which is read as the bit. Modern flash stacks its cells vertically, in strings more than two hundred layers tall.

@@ -43,7 +43,7 @@ Hardy used $Z$ in 1914 to prove the first theorem about zeros on the line.:cite[
 Infinitely many zeros of $\zeta$ lie on the critical line.
 :::
 
-The idea: if $Z(t)$ had constant sign for $t > T_0$, then $\int_T^{2T}Z(t)\,dt$ would be as large as $\int_T^{2T}|Z(t)|\,dt$; Hardy showed that the first integral is much smaller than the second, by computing integrals of $\zeta$ along vertical lines. Since then, the fraction of zeros known to lie on the line has grown: a positive proportion (Selberg, 1942), more than a third (Levinson, 1974), more than two-fifths (Conrey, 1989), and more than five-twelfths (Pratt, Robles, Zaharescu and Zeindler, 2020).:cite[pratt2020] The Riemann Hypothesis says the fraction is $1$.
+The idea: if $Z(t)$ had constant sign for $t > T_0$, then $\int_T^{2T}Z(t)\,dt$ would be as large as $\int_T^{2T}|Z(t)|\,dt$; Hardy showed that the first integral is much smaller than the second, by computing integrals of $\zeta$ along vertical lines. Since then, the fraction of zeros known to lie on the line has grown: a positive proportion (Selberg, 1942), more than a third (Levinson, 1974), more than two-fifths (Conrey, 1989), and more than five-twelfths (Pratt, Robles, Zaharescu and Zeindler, 2020).:cite[pratt2020] The Riemann Hypothesis, proved in 2026 (Chapter 28), says that all of them do.
 
 ## Computing Z quickly: Riemann–Siegel
 
@@ -79,7 +79,7 @@ The **Gram points** $g_n$ are the solutions of $\theta(g_n) = n\pi$ for $n = -1,
 
 If Gram’s law holds at $g_{n-1}$ and $g_n$, then $Z$ changes sign between them, so there is a zero on the line in $(g_{n-1}, g_n)$. Gram’s law holds for the first $126$ Gram points and then fails at $g_{126} \approx 282.455$, where $Z(g_{126}) \approx -0.028$ (the “Gram’s law fails” preset). Higher up it fails more and more often, so it is a heuristic, not a law; but searching between Gram points, and looking harder in the rare intervals where the count comes out wrong, is how zeros are found in practice. Jørgen Gram used it in 1903 to locate the first $15$ zeros.
 
-Most of the time the zeros are well separated: the average gap at height $t$ is $2\pi/\log(t/2\pi)$. But sometimes two zeros come very close and $Z$ barely crosses the axis between them. The “Lehmer’s pair” preset shows the zeros at $t \approx 7005.0629$ and $7005.1006$, found by D. H. Lehmer in 1956, where $Z$ peaks at only about $0.004$ in between. **Lehmer pairs** are where the Riemann Hypothesis comes closest to failing: a small deformation of $\zeta$, in a sense made precise by de Bruijn and Newman, would push such a pair off the line.
+Most of the time the zeros are well separated: the average gap at height $t$ is $2\pi/\log(t/2\pi)$. But sometimes two zeros come very close and $Z$ barely crosses the axis between them. The “Lehmer’s pair” preset shows the zeros at $t \approx 7005.0629$ and $7005.1006$, found by D. H. Lehmer in 1956, where $Z$ peaks at only about $0.004$ in between. **Lehmer pairs** are where the Riemann Hypothesis came closest to failing: a small deformation of $\zeta$, in a sense made precise by de Bruijn and Newman, would push such a pair off the line.
 
 ```code
 id: zeros/finder
@@ -195,7 +195,7 @@ The two halves of the chapter combine into a verification method, devised by Ala
 2. Compute $N(T)$ exactly. Since $N(T)$ is an integer and $\theta(T)/\pi + 1$ is computable, it suffices to know $S(T)$ to within $\frac12$; Turing showed how to get this from bounds on the average $\int S(t)\,dt$ near $T$, using values of $Z$ alone.
 3. If the two numbers agree, every zero up to height $T$ is on the critical line, and simple.
 
-Applied to $T = 100$, the zero finder above finds $29$ sign changes, and $N(100) = 29$, so all zeros up to height $100$ are on the line. The current record, by Dave Platt and Tim Trudgian in 2021, verifies the Riemann Hypothesis rigorously for all zeros up to height $3 \times 10^{12}$, more than $12$ trillion zeros.:cite[platt-trudgian2021]
+Applied to $T = 100$, the zero finder above finds $29$ sign changes, and $N(100) = 29$, so all zeros up to height $100$ are on the line. The largest such computation, by Dave Platt and Tim Trudgian in 2021, verifies the Riemann Hypothesis rigorously for all zeros up to height $3 \times 10^{12}$, more than $12$ trillion zeros.:cite[platt-trudgian2021]
 
 :::key
 - $Z(t) = e^{i\theta(t)}\zeta(\frac12 + it)$ is real, with $|Z| = |\zeta|$ on the critical line. Zeros on the line are sign changes, so they can be certified by computation.

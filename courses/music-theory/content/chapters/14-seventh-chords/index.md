@@ -159,7 +159,7 @@ title: The Prelude’s first eight bars
 prompt: 'One chord per bar (the opening upbeat is part of the first chord). Write the numeral of each, as in the reduction below.'
 key: A major
 score: |
-  \key a \major \time 3/4 \staff treble <d' g#' b'>2. | <d' g#' b'>2. | <c#'' e'' a''>2. | <c#'' e'' a''>2. | <d' f#' b'>2. | <d' f#' b'>2. | <c#' e' a'>2. | <c#' e' a'>2. | \staff bass e,2. | e,2. | a,2. | a,2. | e,2. | e,2. | a,,2. | a,,2. |
+  \key a \major \time 3/4 \staff treble <d' g#' b'>2. | <d' g#' b'>2. | <c#'' e'' a''>2. | <c#'' e'' a''>2. | <d' g#' b'>2. | <d' g#' b'>2. | <c#' e' a'>2. | <c#' e' a'>2. | \staff bass e,2. | e,2. | a,2. | a,2. | e,2. | e,2. | a,,2. | a,,2. |
 answers: ['V7', 'V7', 'I', 'I', 'V7', 'V7', 'I', 'I']
 hints:
   - 'A bass of :n[E] with :n[D] and :n[G#] above it is :c[E7], V7 of :n[A] major.'

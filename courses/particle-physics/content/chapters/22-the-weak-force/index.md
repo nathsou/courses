@@ -24,7 +24,7 @@ options:
 
 What is measured, in neutron decay and in every other beta decay, is a smooth hump.
 
-::beta-spectrum{n="22.1" caption="The kinetic energy of the electron in beta decay. The bars are simulated electrons drawn from the three-body spectrum, the smooth curve is the same spectrum, and the red line is where a two-body decay would put every electron (for the neutron, at 0.7816 MeV, which is just below the end-point at 0.7823 MeV, because the recoiling proton takes a tiny kinetic energy). The electrons range from zero energy up to the end-point, and their mean is well below it. Switch to the tritium preset: the shape stays, the scale changes by a factor of forty. The spectrum is phase space only; the real ones are distorted at low energies by the nucleus's electric charge."}
+::beta-spectrum{n="22.1" caption="The kinetic energy of the electron in beta decay. The bars are simulated electrons drawn from the three-body spectrum, the smooth curve is the same spectrum, and the red line is where a two-body decay would put every electron (for the neutron, at 0.7816 MeV: nearly all of the 0.7823 MeV released, the rest going to the recoiling proton). The electrons range from zero energy up to that same end-point, and their mean is well below it. Switch to the tritium preset: the shape stays, the scale changes by a factor of forty. The spectrum is phase space only; the real ones are distorted at low energies by the nucleus's electric charge."}
 
 The figure is computed, not measured. It says what a third, invisible particle would do, and it reproduces the shape that experimenters had drawn by hand decades before anyone had a name for that particle. This chapter tells how that particle was proposed, found, given a theory, and used to show that nature is not the same in a mirror.
 
@@ -205,7 +205,7 @@ Parity is a **symmetry of a function**, and a violation is a failed **property-b
 
 ## Helicity and V − A
 
-The moving electron has two properties that do not change under a boost along its direction: its momentum $\vec p$ and the component of its spin along that momentum. The second, divided by the spin magnitude, is the **helicity**, $h = \pm 1$ in units of ½: **right-handed** when the spin points along the motion (as a right-handed screw turns when it advances) and **left-handed** when it points against it. A particle with mass can be overtaken by an observer who moves faster, who then sees its momentum reversed and its spin unchanged: its helicity is not invariant. A massless particle moves at the speed of light and cannot be overtaken, so for it helicity is a fixed property.
+A moving electron has a momentum $\vec p$ and a component of its spin along that momentum. That component, divided by the spin magnitude, is the **helicity**, $h = \pm 1$ in units of ½: **right-handed** when the spin points along the motion (as a right-handed screw turns when it advances) and **left-handed** when it points against it. A particle with mass can be overtaken by an observer who moves faster, who then sees its momentum reversed but its spin still pointing the same way: its helicity has flipped. So the helicity of a massive particle depends on who is looking. A massless particle moves at the speed of light and cannot be overtaken, so for it helicity is a fixed property.
 
 The experiments of 1957 and 1958 showed the pattern. The Wu asymmetry scales with the electron's speed β, as if fast electrons came out with a preferred helicity. And in 1958 Maurice Goldhaber, Lee Grodzins and Andrew Sunyar measured what the neutrino does.
 

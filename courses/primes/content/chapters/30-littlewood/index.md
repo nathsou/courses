@@ -78,10 +78,10 @@ $$\delta(S) = \lim_{X \to \infty}\frac{1}{\log X}\int_{\substack{2 \le x \le X\\
 which measures a set by how much of the $\log x$ axis it occupies.
 
 :::theorem{name="Rubinstein–Sarnak" year=1994 status=stated}
-Assume RH and that the positive ordinates $\gamma$ of the zeros are linearly independent over $\Q$. Then the set of $x$ with $\pi(x) > \operatorname{li}(x)$ has logarithmic density $\delta \approx 0.00000026$.
+Assume RH (proved in 2026, Chapter 28) and that the positive ordinates $\gamma$ of the zeros are linearly independent over $\Q$. Then the set of $x$ with $\pi(x) > \operatorname{li}(x)$ has logarithmic density $\delta \approx 0.00000026$.
 :::
 
-So $\pi(x)$ is ahead of $\operatorname{li}(x)$ on about one part in four million of the $\log x$ axis.:cite[rubinstein-sarnak1994] Chapter 34 applies the same ideas to “prime races” between residue classes, where the bias is much milder and visible in everyday ranges.
+The second assumption, linear independence, is still unproved. If it holds, $\pi(x)$ is ahead of $\operatorname{li}(x)$ on about one part in four million of the $\log x$ axis.:cite[rubinstein-sarnak1994] Chapter 34 applies the same ideas to “prime races” between residue classes, where the bias is much milder and visible in everyday ranges.
 
 ```quiz
 q: 'Why does $\pi(x) - \operatorname{li}(x)$ hover around $-\sqrt x/\log x$ rather than around $0$?'
@@ -99,7 +99,7 @@ options:
 - $\operatorname{li}(x) > \pi(x)$ for all $2 \le x \le 10^{19}$, because $\operatorname{li}$ estimates the count of prime powers with weights, and the prime squares add $\approx\sqrt x/\log x$.
 - The waves from the zeros have amplitudes $2/|\rho|$ whose sum diverges; aligning their phases (Dirichlet approximation) beats the bias, so the sign changes infinitely often (Littlewood, 1914).
 - For $\psi(x) - x$, Landau’s theorem gives a short proof: one-signed would force no zeros with positive real part.
-- Skewes (1933, on RH): first change below $10^{10^{10^{34}}}$. Today: very likely near $1.397 \times 10^{316}$. Logarithmic density of $\{\pi > \operatorname{li}\}$: about $2.6 \times 10^{-7}$ (Rubinstein–Sarnak, conditionally).
+- Skewes (1933, on RH): first change below $10^{10^{10^{34}}}$. Today: very likely near $1.397 \times 10^{316}$. Logarithmic density of $\{\pi > \operatorname{li}\}$: about $2.6 \times 10^{-7}$ (Rubinstein–Sarnak, assuming linear independence of the zeros).
 :::
 
 :::exercises

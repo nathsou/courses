@@ -27,7 +27,7 @@ $e^{z + w} = e^z e^w$ for all complex $z, w$.
 Moduli multiply and arguments add (Chapter 1): $e^z e^w$ has modulus $e^{x}e^{u} = e^{x + u}$ and argument $y + v$, where $w = u + iv$. That is the modulus and argument of $e^{(x + u) + i(y + v)}$.
 :::
 
-The same function is given by the power series $e^z = \sum_{n \ge 0} z^n/n!$, which converges for every $z$. Chapter 6 shows why the two descriptions agree. One new feature has no real counterpart: since $\cos$ and $\sin$ have period $2\pi$,
+The same function is given by the power series $e^z = \sum_{n \ge 0} z^n/n!$, which converges for every $z$. They agree because both are holomorphic on the whole plane and equal the real exponential on the real line, and Chapter 9 shows that this leaves no room for a difference. One new feature has no real counterpart: since $\cos$ and $\sin$ have period $2\pi$,
 
 $$
 e^{z + 2\pi i} = e^z.

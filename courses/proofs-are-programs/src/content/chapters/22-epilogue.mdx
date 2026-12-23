@@ -18,7 +18,7 @@ The course language follows Lean 4 closely, and most of what you wrote here is v
 - **Numbers.** Numerals here are always natural numbers, represented in unary inside the kernel. Lean has a type class for numerals (so `2 : Int` and `2 : Float` work), and its kernel computes with binary numbers, so `decide` goes much further.
 - **The library.** The course has a small standard library, written for the chapters. Lean's core library and Mathlib contain hundreds of thousands of definitions and theorems: `List.reverse_reverse` exists, and so do `max`, strings, arrays, and hash maps.
 - **Automation.** `simp`, `omega` and `decide` here are small versions of Lean's. Lean's `simp` has many more lemmas, and its `omega` handles integers.
-- **Recursion.** Lean compiles more recursive definitions structurally (for example `isEven (n + 2) = isEven n` in Chapter 19), supports mutual recursion, and allows any well-founded measure. Here, well-founded recursion is on natural numbers only, and definitions made with it compute in the kernel (in Lean they are opaque to computation, by design).
+- **Recursion.** Lean compiles more recursive definitions structurally (for example `isEven (n + 2) = isEven n` in Chapter 19), supports mutual recursion, and allows any well-founded measure. Here, well-founded recursion is on natural numbers only, and definitions made with it compute in the kernel (Lean marks them irreducible, so `rfl` and `decide` do not unfold them by default).
 - **Missing features.** No `do` notation, no strings or input/output, no mutual definitions, no `let` in tactic blocks, and a smaller set of tactics (the [tactic reference](#/reference/tactics) lists them).
 
 None of these change the ideas. They change the scale.

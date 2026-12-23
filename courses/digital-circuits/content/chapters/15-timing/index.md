@@ -295,7 +295,7 @@ options:
     why: 'Only one XOR is on the critical path (the one at the start), so this saves 2 ns: 33 ns. The path runs along the carry chain, and a gate that is not on it, or that appears once, cannot pay for eight stages.'
   - text: Make the AND and OR gates of the carry chain 1 ns each instead of 2.
     correct: true
-    why: 'Each carry stage drops from 4 ns to 2 ns, so the path is 3 + 8 × 2 = 19 ns, comfortably under 25. This is the only choice that attacks the gates the critical path is made of.'
+    why: 'Each carry stage drops from 4 ns to 2 ns, so the last carry is ready after 3 + 8 × 2 = 19 ns. The slowest output is now the last sum bit, which goes through seven stages and then its own XOR: 3 + 7 × 2 + 3 = 20 ns, comfortably under 25. This is the only choice that attacks the gates the critical path is made of.'
   - text: 'Nothing can help: an 8-bit ripple adder cannot be faster than 25 ns.'
     why: 'It is a matter of the gates. With faster carry gates the same structure is fast enough; and Chapter 14’s lookahead adder changes the structure to shorten the chain itself.'
 ```
@@ -303,7 +303,7 @@ options:
 :::challenge[The one gate you can speed up]
 In Figure 15.2’s four-bit adder, an XOR takes 3 ns, an AND 2 ns and an OR 2 ns, and *t*<sub>pd</sub> is 19 ns. You may make *one kind* of gate 1 ns faster, everywhere it appears. Which kind gives the biggest gain, and how much?
 
-*Answer.* The critical path is *a*0 → *p*0 (XOR) → *t*0 (AND) → *c*1 (OR) → *t*1 (AND) → *c*2 (OR) → *t*2 (AND) → *c*3 (OR) → *t*3 (AND) → *c*4 (OR): one XOR, four ANDs and four ORs. Speeding up the ANDs saves 4 ns (19 → 15) and so does speeding up the ORs; speeding up the XORs saves only 1 ns. Do both the ANDs and the ORs and you save 8 ns, to 11 ns. (Try it in the figure: click each gate on the lit path and lower its delay.) The lesson is that a critical path is made of the gates that repeat, which is why Chapter 14’s lookahead adder shortens the chain by changing its structure, not by tuning the gates.
+*Answer.* The critical path is *a*0 → *p*0 (XOR) → *t*0 (AND) → *c*1 (OR) → *t*1 (AND) → *c*2 (OR) → *t*2 (AND) → *c*3 (OR) → *t*3 (AND) → *c*4 (OR): one XOR, four ANDs and four ORs. Speeding up the ANDs saves 4 ns (19 → 15) and so does speeding up the ORs; speeding up the XORs saves only 1 ns. Do both and the carry *c*4 is ready after 3 + 8 × 1 = 11 ns, but the adder needs 12: the critical path has moved. It now ends in the last sum bit, through three carry stages and a second XOR (3 + 3 × 2 + 3). (Try it in the figure: click each gate on the lit path and lower its delay.) The first lesson is that speeding up one path can make another one critical, so the timing must be worked out again after every change. The second is that a long critical path is made of the gates that repeat, which is why Chapter 14’s lookahead adder shortens the chain by changing its structure, not by tuning the gates.
 :::
 
 ## Build it for real

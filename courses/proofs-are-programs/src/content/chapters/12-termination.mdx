@@ -32,18 +32,18 @@ def add' : Nat → Nat → Nat
   | n, 0 => n
   | n, m + 1 => add' n m + 1`} />
 
-The rule is strict: the recursive call must be on an *immediate* part. `halve` below calls itself on `n` from the pattern `n + 2`. The call is on a smaller number, but `n` is two constructors down, not one, and the rule refuses:
+The rule is strict: the recursive call must be on an *immediate* part. `halve` below calls itself on `n` from the pattern `n + 2`. The call is on a smaller number, but `n` is two constructors down, not one, so the structural rule does not apply. The definition is accepted all the same. Look at the reason the view gives:
 
-<Playground errors title="Two steps down" code={`def halve : Nat → Nat
+<TerminationView code={`def halve : Nat → Nat
   | 0 => 0
   | 1 => 0
   | n + 2 => halve n + 1`} />
 
-(Lean 4 would accept this one, with a smarter version of the structural rule. The course language keeps the simplest version, and uses the next section for everything else.)
+When the structural rule fails, the checker tries a second method by itself: it looks for an argument that is a number and gets smaller at every call. That method is the subject of the next section. (Lean 4 also tries both. Its structural rule is smarter than this one, and accepts `halve` directly.)
 
 ## Well-founded recursion: a measure that decreases
 
-When the argument does not get *structurally* smaller, you can still show termination with a **measure**: a number, computed from the arguments, that decreases at every recursive call. Numbers cannot decrease forever, so the recursion stops. Give the measure with `termination_by`:
+When the argument does not get *structurally* smaller, you can still show termination with a **measure**: a number, computed from the arguments, that decreases at every recursive call. Numbers cannot decrease forever, so the recursion stops. The checker found the measure of `halve` by itself, because it is simply the argument. In general you give it, with `termination_by`:
 
 <TerminationView code={`def halve : Nat → Nat
   | 0 => 0
@@ -117,7 +117,7 @@ example : halve 10 = 5 := by simp [halve]
 
 ```
 
-The difference is in the kernel. To compute `halve 10` by itself, for `rfl` or `decide`, it must now run `WellFounded.fix`, which recurses on the *proof* that the measure decreases. The course's kernel does this (it unfolds the proofs of `Nat.lt_wf`, which is slow but works on small inputs). Lean's kernel refuses: it treats definitions by well-founded recursion as opaque, precisely because computing with proofs is slow and fragile, and asks you to use their equations (`simp [halve]`, `rw [halve]`, `unfold halve`) instead. That is a good habit in any case: prefer structural recursion when it works, use `termination_by` when it does not, and reason about the result through its equations.
+The difference is in the kernel. To compute `halve 10` by itself, for `rfl` or `decide`, it must now run `WellFounded.fix`, which recurses on the *proof* that the measure decreases. The course's kernel does this (it unfolds the proofs of `Nat.lt_wf`, which is slow but works on small inputs). Lean marks definitions by well-founded recursion as *irreducible*: its elaborator will not unfold them to compute, precisely because computing with proofs is slow and fragile, so `rfl` and `decide` usually fail and you use the equations (`simp [halve]`, `rw [halve]`, `unfold halve`) instead. That is a good habit in any case: prefer structural recursion when it works, use `termination_by` when it does not, and reason about the result through its equations.
 
 <Note title="Is there a function nobody can define?">
 Here is a famous one:

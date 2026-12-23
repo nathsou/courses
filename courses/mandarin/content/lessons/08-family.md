@@ -63,6 +63,8 @@ In Chinese you can't put a number straight in front of a noun. You need a **meas
 
 个 (gè) is the general-purpose measure word, and you can use it for most people and many things. Others are more specific: 口 counts family members (我家有四口人), 本 counts books, 杯 cups, 只 animals. You'll collect them as you go; when in doubt, 个 is understood.
 
+A few words are units already and take no measure word: 天 (day), 年 (year) and 岁 (years old). So it's 三天 (three days) and 两年 (two years).
+
 Measure words also follow 这 (this), 那 (that), 哪 (which) and 几 (how many): 这个人 (this person), 那个孩子 (that child), 哪个？ (which one?), 几个？ (how many?).
 
 ```words

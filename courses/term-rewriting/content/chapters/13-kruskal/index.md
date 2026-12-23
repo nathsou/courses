@@ -151,6 +151,6 @@ hints:
 :::exercises
 1. Show that the subsequence order on words over $\{a, b\}$ has no infinite antichain, directly from Higman's lemma, and give an infinite antichain for the *factor* (contiguous substring) order.
 2. Where exactly does the proof of Kruskal's theorem use the finiteness of the signature? Give an infinite signature with an infinite bad sequence.
-3. Prove that the union of a wqo with any relation that it contains is a wqo, and deduce that every quasi-order containing embedding is a wqo.
+3. Let $\le$ be a wqo on a set and $\sqsubseteq$ a quasi-order on the same set that contains it: $x \le y$ implies $x \sqsubseteq y$. Prove that $\sqsubseteq$ is a wqo, and deduce that, over a finite signature, every quasi-order on ground terms that contains embedding is a wqo.
 4. Find the longest game you can for $k = 1$ in the widget (the first term has at most one symbol, the second two, and so on).
 :::

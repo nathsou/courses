@@ -131,7 +131,7 @@ Compare `fix` with the Y combinator of Chapter 1. Both tie a recursive knot; but
 This is exactly how Lean 4 implements `termination_by`: it builds a step function, proves the recursive calls decrease (automatically when it can, with `decreasing_by` when it can't), and defines the function with `WellFounded.fix`.
 
 <Warning title="Computation with well-founded recursion">
-Here `#reduce fact 4` works because the kernel can evaluate the accessibility *proof* `Acc.intro n (lt_acc n)` until it exposes the `Acc.intro` constructor that ι-reduction needs. In general, reducing well-founded definitions requires reducing proofs, which can be very expensive — and, combined with proof irrelevance, can even make definitional equality undecidable (Chapter 19). Lean therefore marks functions defined by well-founded recursion as *irreducible*: you reason about them through the equations Lean proves for them, not by computation.
+Here `#reduce fact 4` works because the kernel can evaluate the accessibility *proof* `Acc.intro n (lt_acc n)` until it exposes the `Acc.intro` constructor that ι-reduction needs. In general, reducing well-founded definitions requires reducing proofs, which can be very expensive — and, combined with proof irrelevance, can even make definitional equality undecidable (Chapter 18). Lean therefore marks functions defined by well-founded recursion as *irreducible*: you reason about them through the equations Lean proves for them, not by computation.
 </Warning>
 
 ## What about infinite data?

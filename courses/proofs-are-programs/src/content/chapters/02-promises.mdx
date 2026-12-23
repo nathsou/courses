@@ -161,7 +161,7 @@ Here is the same idea, "a function that increments a number", at different stren
 | Type | What it promises | Programs |
 |---|---|---|
 | `Nat → Nat` | returns some number | infinitely many |
-| `(n : Nat) → { m : Nat // n < m }` | returns a bigger number | infinitely many, all increasing |
+| `(n : Nat) → { m : Nat // n < m }` | returns a bigger number | infinitely many; every output is above its input |
 | `(n : Nat) → { m : Nat // m = n + 1 }` | returns `n + 1` | one output for each input |
 
 Going down the table, the types say more and admit fewer programs, and it becomes harder to write a program that type-checks. In the last row, writing the program *is* stating why it is right. The rest of the course is about writing that last kind of type, and the evidence it asks for.

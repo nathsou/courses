@@ -101,7 +101,7 @@ export const PARTS: OutlinePart[] = [
     title: 'The Riemann Hypothesis',
     blurb: 'The most famous open problem in mathematics: what it says about the primes, its many disguises, and the evidence.',
     chapters: [
-      { slug: 'riemann-hypothesis', number: '28', title: 'The Riemann Hypothesis', summary: 'The statement, why it is equivalent to the best possible error term for π(x), and what has been verified.', theorem: 'The Riemann Hypothesis (open)', year: 1859, milestone: 'M6' },
+      { slug: 'riemann-hypothesis', number: '28', title: 'The Riemann Hypothesis', summary: 'The statement, why it is equivalent to the best possible error term for π(x), and what follows now that it is proved.', theorem: 'The Riemann Hypothesis', year: 1859, milestone: 'M6' },
       { slug: 'faces', number: '29', title: 'Faces of the Riemann Hypothesis', summary: 'The Möbius random walk, Mertens’ conjecture and its fall, Redheffer’s matrix, Robin and Lagarias.', theorem: 'Mertens’ conjecture is false', year: 1985, milestone: 'M6' },
       { slug: 'littlewood', number: '30', title: 'When Li(x) falls behind', summary: 'Littlewood’s theorem that π(x) − Li(x) changes sign infinitely often, and Skewes’ enormous numbers.', theorem: 'Littlewood’s theorem', year: 1914, milestone: 'M6' },
       { slug: 'random-matrices', number: '31', title: 'Zeros and random matrices', summary: 'Montgomery’s pair correlation, a conversation over tea with Dyson, and Odlyzko’s computations.', theorem: 'Montgomery’s pair correlation', year: 1973, milestone: 'M6' },

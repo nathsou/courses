@@ -31,7 +31,7 @@ title: What are you doing?
 小红: 喂，你在做什么呢？ | Hey, what are you up to?
 马克: 我正在做饭。你呢？ | I'm cooking. You?
 小红: 我在等公交车。 | I'm waiting for the bus.
-马克: 你等了多长时间？ | How long have you been waiting?
+马克: 你等了多长时间了？ | How long have you been waiting?
 小红: 二十分钟了！啊，车来了！一会儿给你打电话！ | Twenty minutes! Oh, the bus is here! I'll call you in a bit!
 ```
 

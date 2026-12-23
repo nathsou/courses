@@ -357,6 +357,18 @@ mil:
   title: Mathematics in Lean
   venue: Online book, with the Lean community
   url: https://leanprover-community.github.io/mathematics_in_lean/
+anthropic-flt2026:
+  authors: Anthropic
+  year: 2026
+  title: Formalizing Fermat’s Last Theorem
+  venue: Research post, 4 September 2026
+  url: https://www.anthropic.com/research/formalizing-fermats-last-theorem
+lean-rh2026:
+  authors: Lean FRO and Mathlib Initiative
+  year: 2026
+  title: Lean verification of the Riemann Hypothesis
+  venue: Lean community blog, 21 November 2026
+  url: https://leanprover-community.github.io/blog/posts/riemann-hypothesis/
 zeitz:
   authors: Paul Zeitz
   year: 2017

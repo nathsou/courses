@@ -107,6 +107,12 @@ newman1980:
   title: Simple analytic proof of the prime number theorem
   venue: American Mathematical Monthly 87(9), 693–696
   url: https://doi.org/10.2307/2321853
+lean-rh2026:
+  authors: Lean FRO and Mathlib Initiative
+  year: 2026
+  title: Lean verification of the Riemann Hypothesis
+  venue: Lean community blog, 21 November 2026
+  url: https://leanprover-community.github.io/blog/posts/riemann-hypothesis/
 clay2000:
   authors: Clay Mathematics Institute
   year: 2000

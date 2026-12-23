@@ -200,7 +200,7 @@ The equations of motion are a simple ordinary differential equation (ODE): $\dot
 The figure below integrates **the same orbit three times** with three algorithms, using the same step size. The dashed ellipse is the exact solution. The right panel tracks the relative energy error $|\Delta E/E_0|$ on a log scale.
 
 <Predict question="Which integrator will keep the orbit closed longest: Euler (first order), RK4 (fourth order), or Verlet (second order)?" choices={['Euler', 'RK4', 'Verlet']} answer={2}>
-Over short times RK4 is the most *accurate*: its error per step is $O(h^5)$. But its energy error **drifts steadily**, and after enough orbits the planet spirals away. Verlet's energy error is larger at first but **bounded**: it oscillates and never grows. Verlet is *symplectic*, meaning it exactly conserves a slightly perturbed energy. Over long runs, respecting the geometry of the problem matters more than formal order. Run the simulation for a while and watch the plot.
+Over short times RK4 is the most *accurate*: its error per step is $O(h^5)$. But its energy error **drifts steadily**: here it loses a little energy on every orbit, and after enough orbits the planet has spiralled inwards. Verlet's energy error is larger at first but **bounded**: it oscillates and never grows. Verlet is *symplectic*, meaning it exactly conserves a slightly perturbed energy. Over long runs, respecting the geometry of the problem matters more than formal order. Run the simulation for a while and watch the plot.
 </Predict>
 
 <Sim name="orbit-integrators" minHeight={420}>

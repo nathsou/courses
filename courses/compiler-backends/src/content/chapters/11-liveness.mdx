@@ -61,7 +61,7 @@ Register allocation wants more detail than LiveIn/LiveOut: exactly *where* insid
 
 - everything in LiveOut is live to the end of the block;
 - walking upwards, a **definition** at position *p* starts the value’s range at *p*, since it was not live just before;
-- a **use** at position *p* makes the value live from the block start up to *p*, unless a later definition in the block shortens it.
+- a **use** at position *p* makes the value live from the block start up to *p*, unless an earlier definition in the block shortens it: then it is live only from that definition.
 
 A value can be live in several disjoint ranges: its interval can have **holes**, for example when it is live through one branch of an `if` but not the other. Ranges do not follow the source order of the program; they follow the linear order we chose, which here is the block layout.
 

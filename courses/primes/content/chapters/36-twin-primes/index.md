@@ -46,7 +46,7 @@ There are infinitely many primes $p$ such that $p + 2$ is either prime or a prod
 
 The twin prime conjecture says that $p_{n+1} - p_n = 2$ infinitely often. A weaker question: is $p_{n+1} - p_n$ bounded infinitely often? On average the gap is $\log p_n$, which grows. In 2005 Daniel Goldston, János Pintz and Cem Yıldırım proved that gaps can be arbitrarily small *compared with the average*: $\liminf\frac{p_{n+1} - p_n}{\log p_n} = 0$. Their method also showed that if the primes were slightly better distributed in arithmetic progressions than anyone could prove, bounded gaps would follow.
 
-In April 2013 Yitang Zhang, then a lecturer at the University of New Hampshire, posted a paper that stunned the field.:cite[zhang2014]
+In April 2013 Yitang Zhang, then a lecturer at the University of New Hampshire, submitted a paper to the *Annals of Mathematics* that stunned the field.:cite[zhang2014]
 
 :::theorem{name="Zhang" year=2013 status=stated}
 There are infinitely many pairs of primes that differ by at most $70{,}000{,}000$.
@@ -132,7 +132,7 @@ hints:
 
 ## Large gaps
 
-At the other extreme, gaps can be large: $p_{n+1} - p_n$ exceeds any fixed multiple of $\log p_n$ infinitely often (Westzynthius, 1931), and in 2014 Ford, Green, Konyagin, Maynard and Tao proved that the largest gap below $x$ is at least of order $\frac{\log x\,\log\log x\,\log\log\log\log x}{\log\log\log x}$, resolving a problem of Erdős. Cramér’s conjecture (Chapter 18) predicts gaps as large as $(\log x)^2$; the Riemann Hypothesis would bound them by $\sqrt x\log x$ (Chapter 28). The truth lies somewhere in between, and is unknown.
+At the other extreme, gaps can be large: $p_{n+1} - p_n$ exceeds any fixed multiple of $\log p_n$ infinitely often (Westzynthius, 1931), and in 2014 Ford, Green, Konyagin, Maynard and Tao proved that the largest gap below $x$ is at least of order $\frac{\log x\,\log\log x\,\log\log\log\log x}{\log\log\log x}$, resolving a problem of Erdős. Cramér’s conjecture (Chapter 18) predicts gaps as large as $(\log x)^2$; the Riemann Hypothesis bounds them by a constant times $\sqrt x\log x$ (Chapter 28). The truth lies somewhere in between, and is unknown.
 
 :::key
 - Brun (1919): $\pi_2(x) = O(x/\log^2x)$ by a truncated sieve, so $\sum_{\text{twins}}\frac1p$ converges; Brun’s constant $\approx 1.90216$.

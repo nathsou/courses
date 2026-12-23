@@ -68,7 +68,7 @@
     {/each}
     <div class="corner" class:hit={run.corner > 0}>enabled at 9:<br /><strong>{run.corner}×</strong></div>
   </div>
-  <p class="note ui">Values 0–9 covered: {covered} of 10. The bug shows only when the counter is enabled while at 9; to reach 9 at all it needs nine enabled cycles in a row without a reset.</p>
+  <p class="note ui">Values 0–9 covered: {covered} of 10. The bug shows only when the counter is enabled while at 9; to reach 9 at all it needs nine enabled cycles with no reset in between.</p>
   <Waveform signals={[{ name: 'rst', width: 1 }, { name: 'en', width: 1 }, { name: 'q', width: 4 }, { name: 'tc', width: 1 }]} cycles={run.a.cycles.slice(0, shown).map((c) => c.values)} mark={run.mismatch >= 0 ? run.mismatch : undefined} label="The first cycles of the random test" />
   <div class="proof ui">
     <button class="b go" onclick={doProve}>Prove: assert q &lt;= 9</button>

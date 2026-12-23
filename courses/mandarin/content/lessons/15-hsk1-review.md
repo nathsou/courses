@@ -272,8 +272,8 @@ turns:
   - they: 饭好了！大家来吃饭吧！
     theyEn: Dinner's ready! Everyone, come and eat!
     options:
-      - zh: 太好了！我很饿了。
-        en: Great! I'm really hungry.
+      - zh: 太好了！我饿了。
+        en: Great! I'm hungry.
         ok: true
       - zh: 不要了，谢谢。
         en: No more, thanks.

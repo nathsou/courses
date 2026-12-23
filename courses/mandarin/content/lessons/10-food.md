@@ -52,7 +52,7 @@ Two verbs do almost all the ordering:
 - **想** (xiǎng) is "would like to", soft and polite: 我想喝茶 (I'd like to drink tea).
 - **要** (yào) is "want", direct: 我要一杯茶 (I want a cup of tea). In shops and restaurants, 要 is completely normal and not rude at all.
 
-Both can take a verb (想吃, 要喝) or a thing (要米饭). The negative of "want" is usually **不想** (don't feel like) or **不要** (don't want; also "don't!").
+Both can take a verb (想吃, 要喝), but to ask for a thing, use 要 (要米饭). The negative of "want" is usually **不想** (don't feel like) or **不要** (don't want; also "don't!").
 
 ```words
 想 | to want to, would like to; to think

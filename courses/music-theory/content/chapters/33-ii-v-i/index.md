@@ -60,7 +60,8 @@ steps:
 
 In a minor key the ii chord is half-diminished and the V is usually altered: **iiø7 – V7♭9 – i**. In :n[C] minor:
 :c[Dm7b5] – :c[G7b9] – :c[Cm6] (or :c[Cm(maj7)], or plain :c[Cm7]). The ♭9 of the dominant, :n[Ab], is the sixth degree of the minor
-key, so the whole progression stays inside harmonic minor (Chapter 9).
+key, so the iiø7 and the V7♭9 both come from harmonic minor (Chapter 9). The tonic chord is freer: :c[Cm(maj7)] stays in
+harmonic minor, but the :n[A] of :c[Cm6] comes from melodic minor and the :n[Bb] of :c[Cm7] from natural minor.
 
 ::progression-player{chords="Dm7b5,G7b9,Cm6,Cm6" tonic="C" mode="minor" tonics="C,F,G,D,A" patterns="block,charleston,walking" tempo="104" title="iiø7 – V7♭9 – i"}
 
@@ -132,7 +133,7 @@ leads back to :c[F7] (Chapter 36); :t[bar] 8 is V7/ii, and :t[bar]s 9–10 the i
 
 :::key
 - **ii–V–I** is the basic unit of jazz harmony; practise it in all twelve keys, round the circle of fifths.
-- In minor: **iiø7 – V7♭9 – i**, all inside harmonic minor.
+- In minor: **iiø7 – V7♭9 – i**, with the first two chords from harmonic minor.
 - **Turnarounds** (I–vi–ii–V and its dominant variants) lead back to the top of a section.
 - **Rhythm changes:** AABA, turnarounds in the A sections, a chain of dominants in the bridge. The **jazz blues** adds
   ii–V’s and passing chords to the 12-bar form.

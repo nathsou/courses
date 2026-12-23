@@ -76,7 +76,7 @@ The first is simpler; the second, the **logarithmic integral**, is what Gauss ac
 Two things stand out.
 
 1. The ratio $\pi(x) / (x / \log x)$ creeps towards $1$, slowly. That is the content of the **prime number theorem**: $\pi(x) / (x/\log x) \to 1$ as $x \to \infty$. Gauss and Legendre conjectured it around 1800; it was proved in 1896, independently, by Jacques Hadamard and Charles de la Vallée Poussin. Part V of this course proves it in full.
-2. $\operatorname{Li}(x)$ is astonishingly accurate. At $x = 10^{24}$ it is off by about $1.7 \times 10^{10}$, a relative error of about one part in a trillion. The error is roughly the size of $\sqrt{x}$ (here $10^{12}$), divided by a logarithm. Whether that remains true for *all* $x$ is the **Riemann Hypothesis**, the subject of Part VI.
+2. $\operatorname{Li}(x)$ is astonishingly accurate. At $x = 10^{24}$ it is off by about $1.7 \times 10^{10}$, a relative error of about one part in a trillion. The error is roughly the size of $\sqrt{x}$ (here $10^{12}$), divided by a logarithm. That this remains true for *all* $x$ is the **Riemann Hypothesis**, the subject of Part VI.
 
 ```quiz
 q: At $x = 10^{12}$, $\operatorname{Li}(x)$ overestimates $\pi(x)$ by about $38{,}000$. Roughly what fraction of $\pi(x)$ is that?
@@ -110,7 +110,7 @@ and extended it to complex numbers $s$. He found an exact formula for the prime 
 
 With no zeros you get a smooth curve close to $\operatorname{Li}(x)$. Add the first zero, $\tfrac12 + 14.1347\ldots i$, and a single slow wave appears. With ten zeros the steps at $2, 3, 5, 7$ are clearly visible; with a hundred, the curve hugs the staircase. The primes, it turns out, are determined by the zeros of $\zeta$, and the zeros by the primes.
 
-The zeros used here all have real part exactly $\tfrac12$. Riemann guessed that *every* non-trivial zero does. That guess, the Riemann Hypothesis, is equivalent to the statement that $\operatorname{Li}(x)$ is as accurate as the table above suggests: off by not much more than $\sqrt{x}$. It has been checked for the first $12$ trillion zeros, it was the eighth of David Hilbert’s problems for the twentieth century, and it carries a million-dollar prize from the Clay Mathematics Institute. It is still open.:cite[platt-trudgian2021,clay]
+The zeros used here all have real part exactly $\tfrac12$. Riemann guessed that *every* non-trivial zero does. That guess, the Riemann Hypothesis, is equivalent to the statement that $\operatorname{Li}(x)$ is as accurate as the table above suggests: off by not much more than $\sqrt{x}$. It was the eighth of David Hilbert’s problems for the twentieth century, it carries a million-dollar prize from the Clay Mathematics Institute, and it had been checked for the first $12$ trillion zeros by 2021. It stayed open for 167 years, until a proof checked by computer appeared in November 2026 (Chapter 28).:cite[platt-trudgian2021,clay,lean-rh2026]
 
 ## The road ahead
 

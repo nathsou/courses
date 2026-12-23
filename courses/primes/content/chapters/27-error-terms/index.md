@@ -1,7 +1,7 @@
 ---
 number: 27
 title: Beyond the main term
-summary: "How wrong is x/log x? The zero-free region σ > 1 − c/log t and the error term x·exp(−c√log x); the Vinogradov–Korobov improvement; explicit bounds; what the Riemann Hypothesis would give; and Selberg’s symmetry formula, the heart of the 1949 elementary proof by Selberg and Erdős."
+summary: "How wrong is x/log x? The zero-free region σ > 1 − c/log t and the error term x·exp(−c√log x); the Vinogradov–Korobov improvement; explicit bounds; what the Riemann Hypothesis gives; and Selberg’s symmetry formula, the heart of the 1949 elementary proof by Selberg and Erdős."
 duration: About 1½ hours
 prerequisites: [pnt-proof, explicit-formula]
 theorems: [The de la Vallée Poussin zero-free region, ψ(x) = x + O(x exp(−c√log x)), Selberg’s symmetry formula, The elementary proof of the PNT]
@@ -47,25 +47,25 @@ Start from the truncated explicit formula of Chapter 23: $\psi(x) = x - \sum_{|\
 $$\psi(x) - x = O\!\left(x\log^2T\;e^{-c\log x/\log T} + \frac{x\log^2(xT)}{T}\right).$$
 The choice $\log T = \sqrt{\log x}$ balances the two exponentials and gives the theorem (with a smaller $c$, to absorb the logarithms). For $\pi(x)$, Abel summation transfers the error, with $\operatorname{Li}(x)$ as the main term: this is why $\operatorname{Li}$ is the right approximation and $x/\log x$ is not (the difference is of size $x/\log^2x$, far larger than the error).
 
-The error $x\,e^{-c\sqrt{\log x}}$ is smaller than $x/\log^Ax$ for every $A$, but larger than $x^{1 - \varepsilon}$ for every $\varepsilon$. Wider zero-free regions give better errors. The widest known, due to Vinogradov and Korobov (1958), is $\sigma \ge 1 - \frac{c}{(\log|t|)^{2/3}(\log\log|t|)^{1/3}}$, and it gives
+The error $x\,e^{-c\sqrt{\log x}}$ is smaller than $x/\log^Ax$ for every $A$, but larger than $x^{1 - \varepsilon}$ for every $\varepsilon$. Wider zero-free regions give better errors. The widest one found by these methods, due to Vinogradov and Korobov (1958), is $\sigma \ge 1 - \frac{c}{(\log|t|)^{2/3}(\log\log|t|)^{1/3}}$, and it gives
 $$\pi(x) = \operatorname{Li}(x) + O\!\left(x\exp\!\big(-c(\log x)^{3/5}(\log\log x)^{-1/5}\big)\right).$$
-Apart from the value of $c$, this has not been improved in more than sixty years. Nobody can prove that $\zeta$ has no zeros with $\sigma > 0.9999$, say.
+Apart from the value of $c$, this stood for more than sixty years. In all that time nobody could prove that $\zeta$ has no zeros with $\sigma > 0.9999$, say. The proof of the Riemann Hypothesis in 2026 (Chapter 28) went past every such region at once.
 
-**If the Riemann Hypothesis is true**, every zero has $\operatorname{Re}\rho = \frac12$ and the same argument gives $\psi(x) = x + O(\sqrt x\log^2x)$ and $\pi(x) = \operatorname{Li}(x) + O(\sqrt x\log x)$ (von Koch, 1901).:cite[vonkoch1901] Lowell Schoenfeld made the constants explicit in 1976: on RH, $|\psi(x) - x| < \frac{1}{8\pi}\sqrt x\log^2x$ for $x \ge 73.2$ and $|\pi(x) - \operatorname{Li}(x)| < \frac{1}{8\pi}\sqrt x\log x$ for $x \ge 2657$.:cite[schoenfeld1976] These are the dashed curves in the widget.
+**With the Riemann Hypothesis**, every zero has $\operatorname{Re}\rho = \frac12$ and the same argument gives $\psi(x) = x + O(\sqrt x\log^2x)$ and $\pi(x) = \operatorname{Li}(x) + O(\sqrt x\log x)$ (von Koch, 1901).:cite[vonkoch1901] Lowell Schoenfeld made the constants explicit in 1976: on RH, $|\psi(x) - x| < \frac{1}{8\pi}\sqrt x\log^2x$ for $x \ge 73.2$ and $|\pi(x) - \operatorname{Li}(x)| < \frac{1}{8\pi}\sqrt x\log x$ for $x \ge 2657$.:cite[schoenfeld1976] These are the dashed curves in the widget.
 
-**Explicit unconditional bounds** are needed when a proof must cover every $x$, not just large ones. A classic example, from Barkley Rosser and Schoenfeld in 1962::cite[rosser-schoenfeld1962]
+**Explicit bounds** are needed when a proof must cover every $x$, not just large ones. A classic example, from Barkley Rosser and Schoenfeld in 1962::cite[rosser-schoenfeld1962]
 $$\frac{x}{\log x} < \pi(x) \quad (x \ge 17), \qquad \pi(x) < 1.25506\,\frac{x}{\log x}\quad(x > 1).$$
 
 ```quiz
-q: 'Which of these error terms for $\pi(x) - \operatorname{Li}(x)$ is currently *proved*?'
+q: 'Which of these error terms for $\pi(x) - \operatorname{Li}(x)$ follows from the zero-free region proved in this chapter?'
 options:
   - text: $O\big(x\exp(-c\sqrt{\log x})\big)$
     correct: true
     why: De la Vallée Poussin, 1899, from the zero-free region $\sigma > 1 - c/\log|t|$.
   - text: $O(x^{0.99})$
-    why: That would need a zero-free strip $\sigma > 0.99$, which nobody can prove.
+    why: That needs a zero-free strip $\sigma > 0.99$. The region of this chapter narrows towards $\sigma = 1$ and contains no such strip.
   - text: $O(\sqrt x\log x)$
-    why: That is equivalent to the Riemann Hypothesis.
+    why: That is equivalent to the Riemann Hypothesis, which lies far deeper than this region.
 ```
 
 ## Selberg’s symmetry formula
@@ -107,7 +107,7 @@ which says that $|R(x)|$ is at most a weighted average of the values $|R(x/n)|$ 
 
 :::key
 - The error in the PNT depends on how far zeros stay from $\sigma = 1$. The 3–4–1 inequality applied to $\zeta'/\zeta$ gives no zeros with $\sigma \ge 1 - c/\log|t|$, hence $\psi(x) = x + O(xe^{-c\sqrt{\log x}})$ and $\pi(x) = \operatorname{Li}(x) + O(xe^{-c\sqrt{\log x}})$.
-- Vinogradov–Korobov (1958) is the best known: error $x\exp(-c(\log x)^{3/5}(\log\log x)^{-1/5})$. On RH the error would be $O(\sqrt x\log x)$, and the data look like that.
+- Vinogradov–Korobov (1958) is the best of its kind: error $x\exp(-c(\log x)^{3/5}(\log\log x)^{-1/5})$. RH gives $O(\sqrt x\log x)$, and the data look like that.
 - $\Lambda_2 = \mu * \log^2 = \Lambda\log + \Lambda * \Lambda$, and Selberg’s formula $\sum_{n \le x}\Lambda_2(n) = 2x\log x + O(x)$ has an elementary proof. Selberg and Erdős deduced the PNT from it in 1949.
 :::
 

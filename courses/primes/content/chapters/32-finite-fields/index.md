@@ -8,7 +8,7 @@ theorems: ["The prime number theorem for F_q[T]", "Hasse’s theorem", "Hasse �
 techniques: [zeta functions of curves, Frobenius, generating functions]
 ---
 
-The Riemann Hypothesis is open for $\zeta$, but there is a parallel world where it is a theorem. Replace the integers by polynomials with coefficients in a finite field, or count solutions of equations modulo $p$, and the analogues of $\zeta$ have zeros that can be proved to lie on their critical lines. The proofs explain, by analogy, what kind of structure a proof for $\zeta$ might need.
+The Riemann Hypothesis for $\zeta$ was proved only in 2026. There is a parallel world where it has been a theorem since the 1930s. Replace the integers by polynomials with coefficients in a finite field, or count solutions of equations modulo $p$, and the analogues of $\zeta$ have zeros that can be proved to lie on their critical lines. The proofs are short enough to read here, and for most of a century they were the best guide to what a proof for $\zeta$ might need.
 
 ## Primes among polynomials
 
@@ -58,7 +58,7 @@ The points of $E$ with coordinates in the algebraic closure $\overline{\F_p}$ fo
 :::
 ::::
 
-The whole proof rests on a **positivity**: a quantity that is a sum of squares, or a degree, cannot be negative. Positivity is also the shape of Weil’s criterion for the classical Riemann Hypothesis (Chapter 29): RH is equivalent to the positivity of a certain quadratic form built from the explicit formula. For curves over finite fields, geometry supplies that positivity; for $\zeta$ nobody knows where it would come from.
+The whole proof rests on a **positivity**: a quantity that is a sum of squares, or a degree, cannot be negative. Positivity is also the shape of Weil’s criterion for the classical Riemann Hypothesis (Chapter 29): RH is equivalent to the positivity of a certain quadratic form built from the explicit formula. For curves over finite fields, geometry supplies that positivity; for $\zeta$ no such geometry is known.
 
 ## The zeta function of a curve
 
@@ -152,7 +152,7 @@ The finer distribution of the angles $\theta_p$ with $a_p = 2\sqrt p\cos\theta_p
 | $\zeta(s)$ | $\zeta_{\F_q[T]}(s) = \frac{1}{1 - q^{1-s}}$, $\zeta_E(s)$ |
 | primes $p$ | irreducible polynomials, closed points |
 | $\log p$ | $\deg P\cdot\log q$ |
-| zeros on $\operatorname{Re}s = \frac12$? | zeros on $\operatorname{Re}s = \frac12$: **proved** |
+| zeros on $\operatorname{Re}s = \frac12$: proved in 2026 | zeros on $\operatorname{Re}s = \frac12$: proved from 1933 |
 | infinitely many zeros | finitely many (in $u = q^{-s}$) |
 | operator? | Frobenius |
 | positivity? | degrees, intersection numbers |
@@ -163,7 +163,7 @@ The function field proofs use a geometric object (the curve, its Frobenius, its 
 - Over $\F_q[T]$: $\zeta(s) = 1/(1 - q^{1-s})$ has no zeros, and $I_n = \frac1n\sum_{d \mid n}\mu(d)q^{n/d} = \frac{q^n}{n} + O(\frac{q^{n/2}}{n})$, a PNT with square-root error.
 - For $E: y^2 = x^3 + ax + b$, $N_p = p + 1 - a_p$ and Hasse: $|a_p| \le 2\sqrt p$, proved by positivity of the degree form and Cauchy–Schwarz for Frobenius.
 - $Z(E, u) = \frac{1 - a_pu + pu^2}{(1 - u)(1 - pu)}$; Hasse’s bound is exactly the statement that the zeros of $\zeta_E(s) = Z(E, p^{-s})$ lie on $\operatorname{Re}s = \frac12$, and they are eigenvalues of Frobenius.
-- Weil (curves, 1948) and Deligne (all varieties, 1974) proved the general finite field Riemann Hypothesis; Sato–Tate describes the angles. For $\zeta$ itself, the missing ingredient is the geometry that supplies positivity.
+- Weil (curves, 1948) and Deligne (all varieties, 1974) proved the general finite field Riemann Hypothesis; Sato–Tate describes the angles. For $\zeta$ itself, proved in 2026, no geometry that supplies positivity in this way is known.
 :::
 
 :::exercises

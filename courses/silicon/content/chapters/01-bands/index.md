@@ -62,7 +62,7 @@ $$
 The flattened lattice above keeps what matters: every atom has four neighbours and every bond holds two electrons. In a perfect crystal at absolute zero all $4 \times 5.0 \times 10^{22}$ valence electrons per cm³ are in bonds, and none is free to move. The crystal does not conduct at all.
 
 :::scale[How many atoms in a transistor?]
-A transistor in a 2026 chip conducts through a channel of silicon a few nanometres thick and some tens of nanometres long and wide. A box 6 nm × 50 nm × 16 nm holds 4 800 nm³, or about 240 000 atoms. A cubic centimetre holds as many atoms as two hundred billion billion such boxes.
+A transistor in a 2026 chip conducts through a channel of silicon a few nanometres thick and some tens of nanometres long and wide. A box 6 nm × 50 nm × 16 nm holds 4 800 nm³, or about 240 000 atoms. A cubic centimetre holds as many atoms as two hundred million billion such boxes.
 :::
 
 ## Breaking a bond

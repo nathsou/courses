@@ -121,7 +121,7 @@ options:
 
 ## Compound gates
 
-Nothing limits the networks to a single AND or OR. The pull-down $A\cdot B + C$ (two nMOS in series, in parallel with a third) gives $Y = \overline{A\cdot B + C}$: an **AND-OR-INVERT** gate, AOI21, in six transistors. Building the same function from a NAND2 and a NOR2 would take eight transistors and two gate delays. Compound gates like AOI21, OAI21 and AOI22 are where much of a chip's logic ends up after synthesis (chapter 10).
+Nothing limits the networks to a single AND or OR. The pull-down $A\cdot B + C$ (two nMOS in series, in parallel with a third) gives $Y = \overline{A\cdot B + C}$: an **AND-OR-INVERT** gate, AOI21, in six transistors. Building the same function from simple gates takes a NAND2, an inverter and a NOR2: ten transistors and three gate delays. Compound gates like AOI21, OAI21 and AOI22 are where much of a chip's logic ends up after synthesis (chapter 10).
 
 The cost is in the stacks. Every transistor in a series chain adds resistance, and a stack of four is slow, so in practice gates have at most three or four inputs and the transistors in long stacks are made wider. The widget counts the stacks for you.
 
