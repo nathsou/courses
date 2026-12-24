@@ -1,7 +1,7 @@
 <!--
   Domain colouring of a complex function: the colour of the point s shows f(s). Hue is the argument of f(s)
   (red = positive real, then yellow, green, cyan = negative real, blue, magenta); brightness shows the modulus, dark
-  near 0 and pale near ∞, with faint bands where |f| doubles. A zero is a point where every hue meets around a dark
+  near 0 and pale near ∞, with a step at every doubling of |f|. A zero is a point where every hue meets around a dark
   spot; a pole is the same around a pale spot, with the hues in the opposite order.
   Props: fns (comma-separated: zeta, xi, gamma, eta-factor), view (initial view id).
 -->
@@ -14,6 +14,7 @@
   import { gamma, gammaReal } from '$lib/primes/gamma';
   import { theme } from '$lib/state/theme.svelte';
   import { cssVar, setupCanvas } from '$lib/charts/colors';
+  import { phaseColour, phaseWheel } from '$lib/charts/phase';
 
   let { fns = 'zeta', view: initialView = 'strip', views = 'pole,trivial,strip,high', lines = true }: { fns?: string; view?: string; views?: string; lines?: boolean } = $props();
 
@@ -68,21 +69,13 @@
   const sy = $derived((v.y[1] - v.y[0]) / Hpx);
   const toS = (px: number, py: number) => c(v.x[0] + px * sx, v.y[1] - py * sy);
 
-  /** HSL (h in turns) to RGB bytes. */
-  function hsl(h: number, s: number, l: number): [number, number, number] {
-    const k = (n: number) => (n + h * 12) % 12;
-    const a = s * Math.min(l, 1 - l);
-    const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-    return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
-  }
   function colour(w: Complex): [number, number, number] {
     const m = Math.hypot(w.re, w.im);
     if (!Number.isFinite(m)) return [250, 250, 250];
-    const h = (Math.atan2(w.im, w.re) / (2 * Math.PI) + 1) % 1;
-    const base = (2 / Math.PI) * Math.atan(Math.pow(m, 0.3));
+    const base = (2 / Math.PI) * Math.atan(Math.pow(m, 0.42));
+    // A step at every doubling of |f|: dark just above it, lighter towards the next.
     const band = Math.log2(m + 1e-300);
-    const ripple = 0.06 * (band - Math.floor(band));
-    return hsl(h, 0.85, Math.min(0.95, Math.max(0.04, 0.08 + 0.82 * base - ripple)));
+    return phaseColour(Math.atan2(w.im, w.re), 0.14 + 0.84 * base + 0.075 * (band - Math.floor(band) - 0.5));
   }
 
   let job = 0;
@@ -211,7 +204,7 @@
     {#if progress < 1}<div class="bar" style:width="{progress * 100}%"></div>{/if}
   </div>
   <div class="legend ui">
-    <span class="wheel" aria-hidden="true"></span>
+    <span class="wheel" style:background={phaseWheel} aria-hidden="true"></span>
     <span>arg {fn.tex}: red 0, yellow π/3, green 2π/3, cyan π, blue −2π/3, magenta −π/3.</span>
     {#if sy / sx > 1.5}<span class="note">Vertical scale compressed {(sy / sx).toFixed(1)}×.</span>{/if}
     {#if fn.norm}<span class="note">{fn.id === 'xi' ? '|ξ| shrinks like e^(−π|t|/4) vertically' : '|Γ| shrinks like e^(−π|t|/2) vertically and like 1/|σ|! to the left'}, so brightness is rescaled by a positive factor; hues, zeros and poles are unchanged.</span>{/if}
@@ -257,7 +250,6 @@
     width: 1.1rem;
     height: 1.1rem;
     border-radius: 50%;
-    background: conic-gradient(from 90deg, hsl(0 85% 50%), hsl(300 85% 50%), hsl(240 85% 50%), hsl(180 85% 50%), hsl(120 85% 50%), hsl(60 85% 50%), hsl(0 85% 50%));
     flex: none;
   }
   .note {
