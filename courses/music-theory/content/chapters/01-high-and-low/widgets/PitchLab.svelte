@@ -18,7 +18,7 @@
   const lower = $derived(frequency(note - 12));
   // 20 ms of each wave, drawn as a sine.
   const W = 600;
-  const H = 120;
+  const H = 152;
   const path = (hz: number, y0: number, amp: number) => {
     const pts: string[] = [];
     for (let i = 0; i <= 600; i++) {
@@ -39,10 +39,12 @@
       <p>An octave lower: {lower.toFixed(lower < 100 ? 1 : 0)} Hz, exactly half</p>
     </div>
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="The wave of the note and of the note an octave lower, over a fiftieth of a second">
-      <path d={path(f, 34, 26)} class="w1" />
-      <path d={path(lower, 88, 22)} class="w2" />
-      <text x="4" y="12">{pitchName(spell(note, 0), settings.nameOptions)}: {cycles} vibrations in 1/50 s</text>
-      <text x="4" y={H - 2}>an octave lower: half as many</text>
+      <!-- one full vibration of the lower note, and the two of the upper note above it -->
+      <rect x="0" y="18" width={Math.min(W, W / (lower * 0.02))} height={H - 18} class="turn" />
+      <path d={path(f, 46, 26)} class="w1" />
+      <path d={path(lower, 124, 26)} class="w2" />
+      <text x="0" y="12">{pitchName(spell(note, 0), settings.nameOptions)}: {cycles} vibrations in 1/50 s</text>
+      <text x="0" y="90">an octave lower: half as many, so one vibration (shaded) takes the time of two</text>
     </svg>
     <Keyboard lo={21} hi={108} minKey={14} labels="c" label="Full piano keyboard" />
   </div>
@@ -73,10 +75,14 @@
     width: 100%;
     height: auto;
   }
+  .turn {
+    fill: var(--fn-t);
+    opacity: 0.1;
+  }
   .w1,
   .w2 {
     fill: none;
-    stroke-width: 1.6;
+    stroke-width: 2;
   }
   .w1 {
     stroke: var(--accent);
