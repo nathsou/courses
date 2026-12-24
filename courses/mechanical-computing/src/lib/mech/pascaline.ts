@@ -2,53 +2,69 @@
  * The Pascaline as a timed state machine.
  *
  * Each wheel holds a digit in its own radix (10 for a decimal machine; Pascal's accounting machines had
- * wheels of 12 deniers and 20 sols). Turning a wheel one step past its last digit releases its sautoir: a
- * weighted lever that the wheel has been lifting, little by little, through the whole revolution. The
- * sautoir falls and pushes the next wheel one step. Because each sautoir's energy was stored while it was
- * lifted, a carry through any number of 9s costs the operator no more effort than a single one: the
- * sautoirs fall one after another, each releasing the next.
+ * wheels of 12 deniers and 20 sols). As a wheel turns past its last digit it lets go of its sautoir: a
+ * weighted fork that its two carry pins have been raising since digit 4 (see ./sautoir.ts). The sautoir falls
+ * and its pawl pushes the next wheel one step. Because each sautoir's energy was stored while it was lifted, a
+ * carry through any number of 9s costs the operator no more effort than a single one: the sautoirs fall one
+ * after another, each releasing the next.
  *
- * The same class runs instantly (for tests and for exercises) or animated (for the 3D view): actions are
- * queued, and `update(dt)` advances the current one.
+ * The same class runs instantly (for tests and for exercises) or animated (for the 3D view): dialling is
+ * queued, and `update(dt)` advances the stylus and every falling sautoir.
  */
+import { raised, sautoirShape, type SautoirShape } from './sautoir';
 
 export type PascalineEvent = { kind: 'step'; wheel: number } | { kind: 'carry'; from: number } | { kind: 'overflow' };
 
-interface Step {
-  kind: 'step';
+/** One use of the stylus: put it in the dial of `wheel`, turn n steps to the stop, take it out. */
+interface Dial {
   wheel: number;
-  /** Progress 0..1 through the step. */
+  n: number;
+  /** Time since the stylus came down, ms. */
   t: number;
-  /** Caused by a carry (rather than the stylus). */
-  carried: boolean;
+  /** Whole steps already counted. */
+  done: number;
 }
-interface Fall {
-  kind: 'fall';
-  wheel: number;
-  t: number;
-}
-type Action = Step | Fall;
 
-export const STEP_MS = 140;
-export const FALL_MS = 110;
+/** One step of the wheel at the stylus's steady speed. */
+export const STEP_MS = 95;
+/** The stylus coming down and going up. */
+export const STYLUS_MS = 110;
+/** A sautoir's whole fall, including pushing the next wheel round. */
+export const FALL_MS = 210;
+/** The simulation advances in slices of at most this, so that the order of events does not depend on dt. */
+const SLICE_MS = 4;
+
+const TAU = Math.PI * 2;
+
+/** Steps turned after τ steps' worth of time: the stylus gathers speed over the first step and slows over the last. */
+function travel(tau: number, n: number): number {
+  if (n === 1) return tau < 1 ? (tau * tau) / 2 : 1 - (2 - tau) ** 2 / 2;
+  return tau < 2 ? (tau * tau) / 4 : tau < n ? tau - 1 : n - (n + 2 - tau) ** 2 / 4;
+}
+const travelTime = (n: number) => (n === 1 ? 2 : n + 2) * STEP_MS;
 
 export class Pascaline {
   readonly radices: number[];
   digits: number[];
-  /** Fall animation of each sautoir, 0 (resting on its lifter) .. 1 (just fallen). */
-  falling: number[];
-  private queue: Action[] = [];
-  private current: Action | null = null;
+  /** Shape of the sautoir lifted by each wheel. The last wheel has nothing to carry into, and no sautoir. */
+  readonly sautoirs: SautoirShape[];
+  /** Time since each sautoir was let go, ms; −1 when it is not falling. */
+  private falling: number[];
+  private queue: Dial[] = [];
+  private current: Dial | null = null;
   /** Everything that has happened, oldest first (the readout shows the tail). */
   events: PascalineEvent[] = [];
   carries = 0;
+  /** Reused by `stylus`, which the 3D view asks for in every frame. */
+  private readonly stylusNow = { wheel: 0, left: 0, up: 0 };
   /** 1 = real time; larger is faster. */
   speed = 1;
 
   constructor(radices: number[] = [10, 10, 10, 10, 10, 10]) {
     this.radices = radices;
     this.digits = radices.map(() => 0);
-    this.falling = radices.map(() => 0);
+    this.falling = radices.map(() => -1);
+    this.sautoirs = radices.map((r, k) => sautoirShape(r, radices[k + 1] ?? 10));
   }
 
   get size(): number {
@@ -56,7 +72,7 @@ export class Pascaline {
   }
 
   get busy(): boolean {
-    return this.current !== null || this.queue.length > 0;
+    return this.current !== null || this.queue.length > 0 || this.falling.some((f) => f >= 0);
   }
 
   /** The number on the wheels, wheel 0 being the least significant. */
@@ -83,43 +99,75 @@ export class Pascaline {
     return this.digits.map((d, k) => this.radices[k]! - 1 - d);
   }
 
-  /** Continuous position of a wheel in steps (digit + progress of an animated step), for the 3D pose. */
+  /** Continuous position of a wheel in steps: the digit, plus a step in progress (by stylus or by carry). */
   position(k: number): number {
     const c = this.current;
-    return this.digits[k]! + (c && c.kind === 'step' && c.wheel === k ? ease(c.t) : 0);
+    return this.digits[k]! + (c && c.wheel === k ? travel(this.turning(c), c.n) - c.done : 0) + this.pushed(k);
   }
 
-  /** How far the sautoir of wheel k is lifted, 0..1: it rises with the wheel and drops at the carry. */
+  /** Time spent turning, in steps (0 while the stylus comes down). */
+  private turning(c: Dial): number {
+    return Math.max(0, Math.min(travelTime(c.n), c.t - STYLUS_MS)) / STEP_MS;
+  }
+
+  /** How far the falling sautoir of the wheel below has pushed wheel k, 0..1 of a step. */
+  private pushed(k: number): number {
+    if (k === 0 || this.falling[k - 1]! < 0) return 0;
+    const s = this.sautoirs[k - 1]!;
+    return Math.max(0, 1 - this.fallAngle(k - 1) / s.step);
+  }
+
+  private fallAngle(k: number): number {
+    const t = Math.min(1, this.falling[k]! / FALL_MS);
+    return this.sautoirs[k]!.max * (1 - t * t);
+  }
+
+  /** Angle by which the sautoir of wheel k is raised, radians: held up by the carry pins, or falling. */
+  sautoir(k: number): number {
+    if (this.falling[k]! >= 0) return this.fallAngle(k);
+    return raised(this.sautoirs[k]!, (this.position(k) / this.radices[k]!) * TAU);
+  }
+
+  /** The same as a fraction of its full lift, 0..1. */
   lift(k: number): number {
-    const r = this.radices[k]!;
-    const p = this.position(k);
-    // The lifter takes it up over the turn from 0 to the last digit; it is released past the last digit.
-    const raw = p >= r - 1 ? 1 - (p - (r - 1)) : p / (r - 1);
-    return Math.max(0, Math.min(1, raw)) * (1 - this.falling[k]!);
+    return this.sautoir(k) / this.sautoirs[k]!.max;
+  }
+
+  /** Where the stylus is, if in use: its wheel, the steps left before the stop, and how far it is raised (0..1). */
+  stylus(): { wheel: number; left: number; up: number } | null {
+    const c = this.current;
+    if (!c) return null;
+    const out = c.t - STYLUS_MS - travelTime(c.n);
+    const up = c.t < STYLUS_MS ? 1 - c.t / STYLUS_MS : out > 0 ? out / STYLUS_MS : 0;
+    const s = this.stylusNow;
+    s.wheel = c.wheel;
+    s.left = c.n - travel(this.turning(c), c.n);
+    s.up = up * up;
+    return s;
   }
 
   /** Set the wheels directly (as an operator setting up a problem; no carries). */
   set(value: number): void {
-    this.queue = [];
-    this.current = null;
     let v = Math.max(0, Math.floor(value));
-    for (let k = 0; k < this.size; k++) {
-      this.digits[k] = v % this.radices[k]!;
-      v = Math.floor(v / this.radices[k]!);
-    }
-    this.falling.fill(0);
+    this.setDigits(
+      this.radices.map((r) => {
+        const d = v % r;
+        v = Math.floor(v / r);
+        return d;
+      }),
+    );
   }
 
   setDigits(digits: number[]): void {
     this.queue = [];
     this.current = null;
+    this.falling.fill(-1);
     digits.forEach((d, k) => (this.digits[k] = ((d % this.radices[k]!) + this.radices[k]!) % this.radices[k]!));
-    this.falling.fill(0);
   }
 
   /** Turn wheel k forward by n steps with the stylus (queued). */
   dial(k: number, n: number): void {
-    for (let i = 0; i < n; i++) this.queue.push({ kind: 'step', wheel: k, t: 0, carried: false });
+    if (n > 0) this.queue.push({ wheel: k, n, t: 0, done: 0 });
   }
 
   /** Enter a whole number, wheel by wheel from the units up, as a clerk would. */
@@ -134,55 +182,57 @@ export class Pascaline {
 
   /** Run everything queued to completion, instantly. */
   flush(): void {
-    while (this.busy) this.update(1e9);
+    while (this.busy) this.update(1e6);
   }
 
   /** Advance the animation by dt ms. Returns true while anything is still moving. */
   update(dt: number): boolean {
     let budget = dt * this.speed;
-    while (budget > 0) {
-      if (!this.current) {
-        this.current = this.queue.shift() ?? null;
-        if (!this.current) break;
-      }
-      const a = this.current;
-      const len = a.kind === 'step' ? STEP_MS : FALL_MS;
-      const need = (1 - a.t) * len;
-      if (budget < need) {
-        a.t += budget / len;
-        if (a.kind === 'fall') this.falling[a.wheel] = a.t;
-        budget = 0;
-        break;
-      }
-      budget -= need;
-      a.t = 1;
-      this.finish(a);
+    while (budget > 0 && this.busy) {
+      this.advance(Math.min(budget, SLICE_MS));
+      budget -= SLICE_MS;
     }
-    return this.busy || this.falling.some((f) => f > 0);
+    return this.busy;
   }
 
-  private finish(a: Action): void {
-    this.current = null;
-    if (a.kind === 'step') {
-      const k = a.wheel;
-      this.events.push({ kind: 'step', wheel: k });
-      if (this.digits[k]! + 1 >= this.radices[k]!) {
-        this.digits[k] = 0;
-        // The sautoir falls first, then its push turns the next wheel: these go to the front of the queue.
-        this.queue.unshift({ kind: 'fall', wheel: k, t: 0 });
-      } else this.digits[k]!++;
-    } else {
-      const k = a.wheel;
-      this.falling[k] = 0;
+  private advance(ms: number): void {
+    // Sautoirs already falling, lowest place first.
+    for (let k = 0; k < this.size; k++) {
+      if (this.falling[k]! < 0) continue;
+      this.falling[k]! += ms;
+      if (this.falling[k]! < FALL_MS) continue;
+      this.falling[k] = -1;
       this.carries++;
       this.events.push({ kind: 'carry', from: k });
-      if (k + 1 < this.size) this.queue.unshift({ kind: 'step', wheel: k + 1, t: 0, carried: true });
-      else this.events.push({ kind: 'overflow' });
+      this.count(k + 1);
+    }
+    // The next number is dialled only when the last carry has come to rest.
+    if (!this.current && !this.falling.some((f) => f >= 0)) this.current = this.queue.shift() ?? null;
+    const c = this.current;
+    if (c) {
+      c.t += ms;
+      const steps = travel(this.turning(c), c.n);
+      while (c.done < c.n && steps >= c.done + 1 - 1e-9) {
+        c.done++;
+        this.count(c.wheel);
+      }
+      if (c.t >= travelTime(c.n) + 2 * STYLUS_MS) this.current = null;
+    }
+    // Any wheel now past the point of release lets its sautoir go.
+    for (let k = 0; k + 1 < this.size; k++) {
+      if (this.falling[k]! < 0 && this.position(k) >= this.radices[k]! - 0.5) this.falling[k] = 0;
     }
   }
-}
 
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  /** Wheel k has completed a step. */
+  private count(k: number): void {
+    this.events.push({ kind: 'step', wheel: k });
+    this.digits[k]!++;
+    if (this.digits[k]! < this.radices[k]!) return;
+    this.digits[k] = 0;
+    if (k + 1 === this.size) this.events.push({ kind: 'overflow' });
+  }
+}
 
 /**
  * Subtraction on a machine whose wheels only turn forwards: set the complement row to show the minuend a

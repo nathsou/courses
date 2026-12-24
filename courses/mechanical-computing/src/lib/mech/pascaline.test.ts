@@ -69,4 +69,44 @@ describe('Pascaline', () => {
     expect(lifted).toBeGreaterThan(0.95);
     expect(m.lift(0)).toBe(0);
   });
+
+  test('a sautoir pushes the next wheel only as it falls, and never backwards', () => {
+    const m = new Pascaline([10, 10, 10]);
+    m.set(99);
+    m.dial(0, 1);
+    let last = 9, raisedMost = 0;
+    while (m.update(4)) {
+      const p = m.position(1) < 5 ? m.position(1) + 10 : m.position(1);
+      expect(p).toBeGreaterThanOrEqual(last - 1e-9);
+      last = p;
+      raisedMost = Math.max(raisedMost, m.sautoir(1));
+    }
+    expect(m.value()).toBe(100);
+    expect(raisedMost).toBeGreaterThan(0.95 * m.sautoirs[1]!.max);
+  });
+
+  test('the result does not depend on the frame rate', () => {
+    for (const dt of [3, 16, 50, 1000]) {
+      const m = new Pascaline();
+      m.set(98765);
+      m.add(87654);
+      while (m.update(dt));
+      expect(m.value()).toBe(98765 + 87654);
+    }
+  });
+
+  test('the stylus ends every dialling at the stop', () => {
+    const m = new Pascaline();
+    m.dial(2, 7);
+    let first = -1, last = -1;
+    while (m.update(8)) {
+      const s = m.stylus();
+      if (!s) continue;
+      expect(s.wheel).toBe(2);
+      if (first < 0) first = s.left;
+      last = s.left;
+    }
+    expect(first).toBe(7);
+    expect(last).toBeCloseTo(0, 9);
+  });
 });

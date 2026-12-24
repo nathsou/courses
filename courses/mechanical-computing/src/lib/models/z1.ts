@@ -30,7 +30,7 @@ export const push = (p: number) => STROKE * Math.sin(Math.PI * Math.min(1, Math.
 
 export function z1Model(): ModelDef<Z1View> {
   const meshes: ModelDef['meshes'] = {
-    base: () => box(8.4, 0.2, 4.4, 0, -0.35, 0.2).done(),
+    base: () => box(10.2, 0.2, 4.4, 0.55, -0.35, 0.2).done(),
     driver: () => merge(box(3.4, 0.08, 1.2, -3.0, 0, 0.35).done(), box(1.3, 0.08, 0.36, X1 - 0.95, 0, Z1).done(), box(0.22, 0.34, 0.36, X1 - 0.38, 0.13, Z1).done()),
     pusherNote: () => textQuad('CLOCK', 0, 0, 0.22),
     control: () => merge(box(1.3, 0.08, 1.0, 0, 0, 0).done(), box(1.3, 0.1, 0.12, 0, 0.02, 0.26).done(), box(1.3, 0.1, 0.12, 0, 0.02, -0.26).done()),
@@ -43,7 +43,7 @@ export function z1Model(): ModelDef<Z1View> {
     labelA: () => textQuad('A', 0, 0, 0.36),
     labelB: () => textQuad('B', 0, 0, 0.36),
     labelOut: () => textQuad('OUT', 0, 0, 0.3),
-    rail: () => box(8, 0.06, 0.08, 0, 0, 0).done(),
+    rail: () => box(9.8, 0.06, 0.08, 0.55, 0, 0).done(),
   };
   const nodes: NodeDef[] = [
     { name: 'base', parts: [part('base', 'wood')] },
@@ -69,7 +69,7 @@ export function z1Model(): ModelDef<Z1View> {
     key: 'z1-cell',
     meshes,
     nodes,
-    camera: { target: [0.2, 0.2, 0.6], distance: 8.2, yaw: 0.25, pitch: 0.95, fov: 0.6, aspect: 1.6 },
+    camera: { target: [0.55, 0, 0.45], distance: 8.4, yaw: 0.22, pitch: 0.9, fov: 0.6, aspect: 1.9 },
     pose(m, v) {
       const d = push(v.phase);
       const za = v.a * Z1, zb = v.b * Z1;

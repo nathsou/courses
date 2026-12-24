@@ -6,7 +6,7 @@
  * beside the receiving column turns once: its arms, set in a spiral, pass the wheels from the bottom up and
  * make the warned carries in order, so a carry into a 9 is caught by the next arm up.
  */
-import { box, Builder, cylinderY, disc, merge, rimDigits } from '$lib/gl/mesh';
+import { box, Builder, circleOutline, cylinderY, extrudeStar, gearOutline, merge, pillar, rimDigits, rotateToZ } from '$lib/gl/mesh';
 import { TAU } from '$lib/gl/math';
 import { nodeIndex, part, type ModelDef, type NodeDef } from '$lib/gl/model';
 import { addColumns, fromDigits, toDigits } from '$lib/mech/difference';
@@ -171,35 +171,62 @@ export class DESlice {
 export function differenceEngineModel(): ModelDef<DESlice> {
   const labels = Array.from({ length: 10 }, (_, d) => String(d));
   const meshes: ModelDef['meshes'] = {
-    wheel: () => merge(disc(0.95, 0.34, 0.14, 48)),
-    wheelDigits: () => rimDigits(labels, 0.952, 0.3, -Math.PI / 2, -1, 'upright'),
+    // A figure wheel: a broad rim for the engraved figures on a thin web, over the toothed wheel that turns it.
+    wheel: () => {
+      const b = new Builder();
+      const at = (z: number, build: (c: Builder) => void) => {
+        const c = new Builder();
+        build(c);
+        b.append(c.done(), 0, 0, z);
+      };
+      at(0.02, (c) => extrudeStar(circleOutline(0.95, 64), 0.32, 0.78, c));
+      at(0.02, (c) => extrudeStar(circleOutline(0.8, 48), 0.1, 0.2, c));
+      at(0.02, (c) => extrudeStar(circleOutline(0.26, 28), 0.4, 0.13, c));
+      at(-0.2, (c) => extrudeStar(gearOutline(40, 0.0465, 3), 0.1, 0.14, c));
+      return b.done();
+    },
+    wheelDigits: () => rimDigits(labels, 0.953, 0.32, -Math.PI / 2, -1, 'upright', 0.02),
     axis: () => cylinderY(0.12, -0.6, DIGITS * DY + 0.3, 16),
-    warn: () => box(0.5, 0.12, 0.12, 0, 0, 0).done(),
+    // A latch on an upright rod beside the wheel, pushed out by the wheel's own finger as it passes 9.
+    warn: () => merge(box(0.44, 0.13, 0.13, 0, 0, 0).done(), [cylinderY(0.1, -0.11, 0.11, 18), 0.24, 0, 0], box(0.1, 0.13, 0.26, -0.2, 0, -0.08).done()),
+    warnRod: () => cylinderY(0.05, -0.75, DIGITS * DY + 0.05, 14),
     shaft: () => {
       const b = new Builder();
       b.append(cylinderY(0.09, -0.5, DIGITS * DY + 0.2, 12));
       for (let i = 0; i < DIGITS; i++) {
         const a = PHI_W - ((i + 0.6) / (DIGITS + 0.5)) * TAU;
-        const arm = box(0.55, 0.1, 0.12, 0.27, 0, 0).done();
-        // Rotate the arm about y by angle a, at height i·DY.
-        for (let k = 0; k < arm.positions.length; k += 3) {
-          const x = arm.positions[k]!, z = arm.positions[k + 2]!;
-          const nx = arm.normals[k]!, nz = arm.normals[k + 2]!;
-          b.vertex(x * Math.cos(a) + z * Math.sin(a), arm.positions[k + 1]! + i * DY, -x * Math.sin(a) + z * Math.cos(a), nx * Math.cos(a) + nz * Math.sin(a), arm.normals[k + 1]!, -nx * Math.sin(a) + nz * Math.cos(a));
-        }
-        const base = b.count - arm.positions.length / 3;
-        for (const idx of arm.indices) b.i.push(idx + base);
+        const arm = merge(box(0.52, 0.09, 0.12, 0.27, 0, 0).done(), [rotateToZ(cylinderY(0.08, -0.09, 0.09, 14)), 0.52, 0, 0], [cylinderY(0.15, -0.08, 0.08, 18), 0, 0, 0]);
+        // Rotate the arm about y by angle a, and raise it to its wheel.
+        const at = b.mark(), c = Math.cos(a), s = Math.sin(a);
+        const turn = ([x, y, z]: [number, number, number]): [number, number, number] => [x * c + z * s, y, -x * s + z * c];
+        b.append(arm);
+        b.warp(at, (p) => {
+          const q = turn(p);
+          return [q[0], q[1] + i * DY, q[2]];
+        }, turn);
       }
       return b.done();
     },
-    frame: () => merge(box(COLS * DX + 1.6, 0.3, 3.2, 0, -0.9, 0).done(), box(COLS * DX + 1.6, 0.25, 3.2, 0, DIGITS * DY + 0.1, 0).done(), box(0.25, DIGITS * DY + 1.25, 3.2, -(COLS * DX + 1.35) / 2, DIGITS * DY / 2 - 0.4, 0).done(), box(0.25, DIGITS * DY + 1.25, 3.2, (COLS * DX + 1.35) / 2, DIGITS * DY / 2 - 0.4, 0).done()),
+    frame: () => {
+      // Two iron plates held apart by turned pillars: open on every side, like the engine itself.
+      const w = COLS * DX + 1.5, h = DIGITS * DY + 0.72;
+      const b = new Builder();
+      box(w, 0.24, 3.0, 0, -0.87, 0, b);
+      box(w + 0.3, 0.14, 3.3, 0, -1.06, 0, b);
+      for (const z of [-1.12, 1.12]) box(w, 0.2, 0.36, 0, DIGITS * DY + 0.07, z, b);
+      for (let c = 0; c < COLS; c++) box(0.36, 0.18, 2.4, colX(c), DIGITS * DY + 0.07, 0, b);
+      for (let c = 0; c < 2; c++) box(0.22, 0.16, 2.4, colX(c) + SHAFT_DX, DIGITS * DY + 0.07, 0, b);
+      for (const s of [-1, 1]) for (const z of [-1.12, 1.12]) b.append(pillar(h, 0.15), (s * (w - 0.4)) / 2, -0.75, z);
+      return b.done();
+    },
   };
   const nodes: NodeDef[] = [{ name: 'frame', parts: [part('frame', 'iron')] }];
   const colName = ['Tabular value', 'First difference', 'Second difference (constant)'];
   for (let c = 0; c < COLS; c++) {
     nodes.push({ name: `axis${c}`, parts: [part('axis', 'steel')] });
+    if (c < 2) nodes.push({ name: `rod${c}`, parts: [part('warnRod', 'steel')] });
     for (let i = 0; i < DIGITS; i++) {
-      nodes.push({ name: `w${c}-${i}`, label: `${colName[c]}: figure wheel for the ${['units', 'tens', 'hundreds', 'thousands', 'ten thousands'][i]}`, info: 'Each figure wheel holds one decimal digit, engraved round its rim.', parts: [part('wheel', 'darkBrass'), part('wheelDigits', 'decalLight')] });
+      nodes.push({ name: `w${c}-${i}`, label: `${colName[c]}: figure wheel for the ${['units', 'tens', 'hundreds', 'thousands', 'ten thousands'][i]}`, info: 'Each figure wheel holds one decimal digit, engraved round its rim.', parts: [part('wheel', 'brass'), part('wheelDigits', 'decal')] });
       if (c < 2) nodes.push({ name: `warn${c}-${i}`, label: 'Carry warning', info: 'Raised when this wheel passes 9 → 0 during an addition; the carry shaft’s arm then carries one into the wheel above.', parts: [part('warn', 'red')] });
     }
     if (c < 2) nodes.push({ name: `shaft${c}`, label: 'Carry shaft', info: 'Its arms are set in a spiral: as it turns, they pass the wheels from the bottom up and make the warned carries one after another.', parts: [part('shaft', 'steel')] });
@@ -210,12 +237,13 @@ export function differenceEngineModel(): ModelDef<DESlice> {
     key: 'difference-engine-slice',
     meshes,
     nodes,
-    camera: { target: [0, 1.7, 0], distance: 11.5, yaw: 0.22, pitch: 0.18, fov: 0.6, aspect: 1.4 },
+    camera: { target: [0, 1.62, 0], distance: 10.9, yaw: 0.3, pitch: 0.24, fov: 0.6, aspect: 1.75 },
     pose(m, s) {
       fixed(m, iFrame, 0, 0, 0);
       for (let c = 0; c < COLS; c++) {
         const x = colX(c);
         fixed(m, ix[`axis${c}`]!, x, 0, 0);
+        if (c < 2) fixed(m, ix[`rod${c}`]!, x + 1.24, 0, 0.85);
         for (let i = 0; i < DIGITS; i++) {
           onAxis(m, ix[`w${c}-${i}`]!, Z_TO_Y, x, i * DY, 0, (s.pos[c]![i]! / 10) * TAU);
           if (c < 2) fixed(m, ix[`warn${c}-${i}`]!, x + 1.0 + 0.25 * s.warn[c]![i]!, i * DY + 0.3, 0.85);

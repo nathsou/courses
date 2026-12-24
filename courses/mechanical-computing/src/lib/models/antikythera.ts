@@ -5,7 +5,7 @@
  * pointer on b and a Moon pointer on k2 sweep a zodiac dial. Positions are laid out flat for clarity; in the
  * mechanism the train folds back so that the Moon pointer is coaxial with the Sun's.
  */
-import { Builder, cylinderZ, disc, extrudeStar, gearOutline, merge, box, faceDigits, circleOutline } from '$lib/gl/mesh';
+import { Builder, cylinderY, cylinderZ, extrudeStar, gearOutline, merge, box, faceDigits, circleOutline, sphere, rotateToZ } from '$lib/gl/mesh';
 import { TAU } from '$lib/gl/math';
 import { nodeIndex, part, type ModelDef, type NodeDef } from '$lib/gl/model';
 import { LUNAR_TRAIN, pinSlot } from '$lib/mech/antikythera';
@@ -68,15 +68,27 @@ export function antikytheraModel(): ModelDef<AntikytheraView> {
       return b.done();
     },
     axle: () => cylinderZ(0.05, 1.6, 10),
-    sunPointer: () => merge(box(3.1, 0.12, 0.05, 1.55, 0, 0).done(), [disc(0.2, 0.06, 0, 20), 3.1, 0, 0]),
-    moonPointer: () => merge(box(2.6, 0.1, 0.05, 1.3, 0, 0).done(), [disc(0.16, 0.08, 0, 20), 2.6, 0, 0]),
+    sunPointer: () => merge(box(2.9, 0.09, 0.05, 1.45, 0, 0).done(), [cylinderZ(0.16, 0.1, 24), 0, 0, 0], [sphere(0.2), 2.95, 0, 0.02]),
+    moonPointer: () => merge(box(2.35, 0.08, 0.05, 1.18, 0, 0).done(), [cylinderZ(0.12, 0.1, 24), 0, 0, 0], [sphere(0.16), 2.4, 0, 0.02]),
     dial: () => extrudeStar(circleOutline(3.7, 96), 0.06, 3.3).done(),
+    // Every degree is a line on the original's zodiac scale; here every sixth, and the borders of the signs.
+    ticks: () => {
+      const b = new Builder();
+      for (let k = 0; k < 60; k++) {
+        const long = k % 5 === 0;
+        b.append(box(long ? 0.36 : 0.09, long ? 0.022 : 0.014, 0.012, long ? 3.5 : 3.36, 0, 0.033, new Builder(), 0).done(), 0, 0, 0, ((k + 2.5) / 60) * TAU);
+      }
+      return b.done();
+    },
     // The twelve signs by their initials: Aries, Taurus, Gemini … Pisces.
     zodiac: () => faceDigits(['A', 'T', 'G', 'C', 'L', 'V', 'L', 'S', 'S', 'C', 'A', 'P'], 3.5, 0.031, 0.3, Math.PI / 2, 1),
-    plate: () => box(13, 7.6, 0.12, 2.3, -0.3, -0.3).done(),
+    // The wooden case; on the original the axles are held in a bronze plate, left out here so that the gears read clearly.
+    case: () => merge(box(12.2, 0.42, 1.3, 2.35, 3.66, 0.1).done(), box(12.2, 0.42, 1.3, 2.35, -3.76, 0.1).done(), box(0.42, 7.0, 1.3, -3.54, -0.05, 0.1).done(), box(0.42, 7.0, 1.3, 8.24, -0.05, 0.1).done(), box(12.2, 7.8, 0.14, 2.35, -0.05, -0.46).done()),
+    boss: () => merge([rotateToZ(cylinderY(0.17, -0.1, 0.1, 24)), 0, 0, -0.05]),
   };
   const nodes: NodeDef[] = [
-    { name: 'plate', parts: [part('plate', 'wood')] },
+    { name: 'plate', parts: [part('case', 'wood')] },
+    ...['bossB', 'bossC', 'bossD', 'bossE'].map((name) => ({ name, parts: [part('boss', 'darkBrass')] })),
     { name: 'b', label: 'Main wheel b1', info: 'Turned by the side handle: one turn is one year. It carries the Sun pointer and, on the same axle, gear b2.', parts: [part('b', 'brass')] },
     { name: 'b2', label: 'b2 (64 teeth)', info: 'First gear of the lunar train.', parts: [part('b2', 'brass')] },
     { name: 'c1', label: 'c1 (38 teeth)', info: 'Driven by b2: 64/38 turns per year.', parts: [part('c1', 'brass')] },
@@ -90,7 +102,7 @@ export function antikytheraModel(): ModelDef<AntikytheraView> {
     { name: 'axC', parts: [part('axle', 'steel')] },
     { name: 'axD', parts: [part('axle', 'steel')] },
     { name: 'axE', parts: [part('axle', 'steel')] },
-    { name: 'dial', label: 'Zodiac dial', info: 'The front dial: twelve signs of the zodiac (here their initials), and on the original a calendar ring of 365 days.', parts: [part('dial', 'ivory'), part('zodiac', 'decal')] },
+    { name: 'dial', label: 'Zodiac dial', info: 'The front dial: twelve signs of the zodiac (here their initials), and on the original a calendar ring of 365 days.', parts: [part('dial', 'ivory'), part('ticks', 'ink'), part('zodiac', 'decal')] },
     { name: 'sun', label: 'Sun pointer', info: 'One turn a year.', parts: [part('sunPointer', 'brass')] },
     { name: 'moon', label: 'Moon pointer', info: 'A little over 13⅓ turns a year, faster and slower round each month.', parts: [part('moonPointer', 'steel')] },
   ];
@@ -105,13 +117,17 @@ export function antikytheraModel(): ModelDef<AntikytheraView> {
     key: 'antikythera',
     meshes,
     nodes,
-    camera: { target: [2.3, 0.2, 0.6], distance: 17.5, yaw: 0.3, pitch: 0.3, fov: 0.62, aspect: 1.45 },
+    camera: { target: [2.35, -0.05, 0.4], distance: 14.6, yaw: 0.3, pitch: 0.16, fov: 0.62, aspect: 1.5 },
     pose(m, v) {
       const tb = v.years * TAU;
       const tc = tb * k12;
       const td = tb * k22;
       const te = tb * ratio(2);
       fixed(m, N('plate'), 0, 0, 0);
+      fixed(m, N('bossB'), B[0], B[1], -0.2);
+      fixed(m, N('bossC'), C[0]!, C[1]!, -0.17);
+      fixed(m, N('bossD'), D[0]!, D[1]!, -0.17);
+      fixed(m, N('bossE'), E[0]!, E[1]!, -0.17);
       fixed(m, N('b'), B[0], B[1], ZL[0]! - 0.16, 0, 0, 1, tb);
       fixed(m, N('b2'), B[0], B[1], ZL[0]!, 0, 0, 1, tb);
       fixed(m, N('c1'), C[0]!, C[1]!, ZL[0]!, 0, 0, 1, tc + phase(38));

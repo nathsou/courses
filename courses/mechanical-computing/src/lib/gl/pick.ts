@@ -22,8 +22,8 @@ export function rayFromNdc(viewProj: Float32Array, x: number, y: number): { o: n
   return { o, d: d.map((v) => v / l) };
 }
 
-/** Index of the nearest pickable node hit by the ray, or −1. */
-export function pick<S>(model: ModelDef<S>, matrices: Float32Array, o: number[], d: number[]): number {
+/** The nearest pickable node hit by the ray, and how far along the ray it is; null if there is none. */
+export function pick<S>(model: ModelDef<S>, matrices: Float32Array, o: number[], d: number[]): { node: number; t: number } | null {
   let best = -1, bestT = Infinity;
   const mi = new Float32Array(16);
   model.nodes.forEach((node, i) => {
@@ -53,7 +53,7 @@ export function pick<S>(model: ModelDef<S>, matrices: Float32Array, o: number[],
       }
     }
   });
-  return best;
+  return best < 0 ? null : { node: best, t: bestT };
 }
 
 /** Möller–Trumbore over every triangle; returns the nearest positive t or Infinity. */

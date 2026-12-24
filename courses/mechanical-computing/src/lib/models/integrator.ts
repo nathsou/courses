@@ -67,7 +67,7 @@ export function integratorModel(): ModelDef<IntegratorView> {
     key: 'integrator',
     meshes,
     nodes,
-    camera: { target: [0.9, 0, 0], distance: 10.5, yaw: 0.55, pitch: 0.6, fov: 0.6, aspect: 1.5 },
+    camera: { target: [0.85, -0.25, 0.1], distance: 9.3, yaw: 0.5, pitch: 0.55, fov: 0.6, aspect: 1.6 },
     pose(m, v) {
       fixed(m, ix.base!, 0, 0, 0);
       onAxis(m, ix.disc!, Z_TO_Y, 0, DISC_Y, 0, v.x);

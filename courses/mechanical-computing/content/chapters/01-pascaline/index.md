@@ -25,9 +25,9 @@ why: Each digit d shows as 9 − d.
 ```
 :::
 
-Here is a calculating machine from 1642, opened up so that you can see inside. Type a number and dial it in, or press **Set all to 9** and then **+1 on the units**, and watch what happens to the red levers.
+Here is a calculating machine from 1642, with its front taken away so that you can see inside. Type a number and dial it in, or press **Set all to 9** and then **+1 on the units**, and watch what happens to the red levers. **Closed** shows the machine as its owner saw it.
 
-::pascaline-lab{start=0}
+::pascaline-lab{start=0 look="carry"}
 
 That cascade, a 9 turning to 0 and pushing the next wheel along, is the **carry**. It is the first hard problem in mechanical arithmetic, and every machine in the first half of this course has to solve it. This chapter is about the machine that first solved it well.
 
@@ -56,25 +56,26 @@ In 1639 Étienne Pascal was sent to Rouen as a royal commissioner for taxes in U
 The machines were expensive and delicate, and few were sold. Perhaps twenty were made, and nine survive in museums. Some are decimal; others are built for money, with wheels of 20 sols to the livre and 12 deniers to the sol, and one, for surveyors, counts toises, pieds and pouces.
 
 :::know[Nine machines]
-Most of what we know about the Pascaline's insides comes from the surviving machines themselves, which have been taken apart, measured and drawn, and from Pascal's own printed notice of 1645. The machines differ from one another in detail: Pascal kept improving the design. The model in this chapter follows the common arrangement of the surviving machines, simplified so that every part can be seen at once.:cite[mourlevat1988]
+Most of what we know about the Pascaline's insides comes from the surviving machines themselves, which have been taken apart, measured and drawn, and from Pascal's own printed notice of 1645. The machines differ from one another in detail: Pascal kept improving the design. The model in this chapter is laid out after the engraved plate in Diderot and d'Alembert's *Encyclopédie*, whose text explains the machine part by part, and the common arrangement of the surviving machines.:cite[mourlevat1988] The parts are spread further apart than in the original, and the frame is reduced to a few rails, so that you can see the work being done. The contacts are real, though: the sautoir in the model is lifted by its pins and pushes the next wheel with its pawl, and the angles are worked out from where those parts touch.
 :::
 
 ## Inside the machine
 
-Turn the 3D model in the first widget and tap the parts to name them. Each column of the machine is one digit, and each has the same chain of parts:
+In the first widget, press **Look inside**, turn the machine and tap the parts to name them. (You can also tap a figure on a dial to dial it.) Each column of the machine is one digit, and each has the same chain of parts, from the front to the back:
 
-1. **The input wheel**, on top, with spokes. You put a stylus between two spokes, opposite the digit you want to add on the fixed dial ring, and turn the wheel clockwise until the stylus meets the **stop**. The wheel has then moved on by exactly that digit. It cannot turn back: a click prevents it.
-2. **The crown wheel**, a ring of pins at the foot of the input shaft, turns a **lantern pinion** on an axle that runs from front to back. That is how the vertical motion of your stylus becomes the horizontal motion of the drum.
-3. **The number drum**, on the same axle, carries the digits 0–9 round its rim and shows one of them through a window in the lid.
-4. **The carry wheel**, at the back of the same axle, has a pin that lifts the **sautoir** as the drum turns from 0 towards 9.
+1. **The input wheel**, on top, with spokes. You put a stylus between two spokes, opposite the digit you want to add on the fixed dial ring, and turn the wheel clockwise until the stylus meets the **stop**. The wheel has then moved on by exactly that digit.
+2. **The crown wheel**, at the foot of the input shaft, has a ring of pins that hang down among the pins of an upright wheel behind it, and push them sideways. That is how a turn about a vertical shaft becomes a turn about a horizontal one. Pins working on pins were the gearing of watermills and tower clocks: strong, forgiving and easy to make.
+3. **The counting wheel**, on the long axle that runs from front to back, has one pin for each digit. A **click** drops behind each pin as it passes, so the wheel can turn forwards but never back, and always comes to rest on a whole digit.
+4. **The number drum**, at the back, carries the digits 0–9 round its rim and shows one of them through a window in the lid.
+5. **The carry pins** (blue), two of them on the same axle, lift the **sautoir** as the digit climbs from 4 to 9.
 
-The **sautoir** is the clever part. It is a weighted lever, pivoted on a rod that runs the length of the machine. As a wheel climbs from 0 to 9 its pin raises the sautoir, a little at each step; the effort comes from your stylus, spread over the whole revolution. When the wheel passes from 9 to 0 the pin slips out from under the sautoir and it falls. As it falls, a pawl at its far end pushes the next column's pinion on by one tooth: the carry.
+The **sautoir** is the clever part. It is a weighted fork that hangs on the *next* column's axle, free to swing, with its two prongs reaching back over this column's carry pins. As the digit climbs from 4 to 9 the first pin and then the second push the prongs up, a little at each step; the effort comes from your stylus, spread over half a turn. Halfway from 9 to 0 the second pin slips off the end of its prong and the sautoir falls. As it falls, a sprung pawl on it catches a pin of the next counting wheel and pushes that wheel round by one step: the carry. While the sautoir is in the air it touches neither wheel, which may be why Pascal named it after a jump.
 
 :::key
 The sautoir stores the energy for the carry before the carry is needed, a little at a time, and gravity releases it in one go. A carry through five 9s costs the operator no more effort than a single carry: the first sautoir falls, the next wheel turns to 0 and releases its own sautoir, which falls in turn, and so on down the line, like dominoes.
 :::
 
-Run the first widget again in slow motion, setting all the wheels to 9 and adding 1. The sautoirs fall one after another, never together. The time a carry takes grows with the number of wheels it passes through, but the force does not.
+Run the first widget again in slow motion, setting all the wheels to 9 and adding 1; **Close-up** shows the pins and prongs at work. The sautoirs fall one after another, each let go by the one before. The time a carry takes grows with the number of wheels it passes through, but the force does not.
 
 ```order
 id: pascaline/order-carry
@@ -82,11 +83,11 @@ title: What happens when 0 999 becomes 1 000
 prompt: Put these events in the order they happen inside the machine, from the stylus to the end of the carry.
 steps:
   - The stylus turns the units wheel from 9 towards 0, lifting the units sautoir the last little way.
-  - The units wheel passes 9 → 0; the units sautoir slips off its pin and falls.
-  - The units sautoir's pawl pushes the tens pinion on by one tooth; the tens wheel passes 9 → 0.
+  - The second carry pin slips off its prong, and the units sautoir falls.
+  - The units sautoir's pawl pushes the tens counting wheel on by one pin; the tens wheel passes 9 → 0.
   - The tens sautoir falls and pushes the hundreds wheel from 9 to 0.
   - The hundreds sautoir falls and pushes the thousands wheel from 0 to 1.
-  - The thousands sautoir, lifted only a tenth of its way, stays put.
+  - The thousands wheel now shows 1; its carry pins have not yet reached their sautoir, which stays put.
 why: The carry ripples from the lowest place upwards, one sautoir at a time. Each fall is caused by the one before it.
 ```
 
@@ -103,7 +104,7 @@ why: '487 + 256 = 743, with a carry out of the units and a carry out of the tens
 
 ## Subtraction without turning backwards
 
-The wheels of a Pascaline turn only one way. That is not an oversight: the sautoirs only work in one direction, since a wheel turning backwards past 0 would have to lift a fallen sautoir up again and borrow from the next column. So how did Pascal's machine subtract?
+The wheels of a Pascaline turn only one way. That is not an oversight: the sautoirs only work in one direction, since a wheel turning backwards past 0 would have to lift a fallen sautoir up again and borrow from the next column, and the clicks would stop it anyway. So how did Pascal's machine subtract?
 
 Look again at the number drums. Each carries two rows of figures: the digits, and above them their **nines' complements**, 9 − d. A sliding bar in the lid covers one row or the other. When the drum shows 2 in the lower row, it shows 7 in the upper one; when it shows 0, 9.
 
@@ -115,9 +116,9 @@ Here is the trick. For a six-wheel machine, the complement row shows 999 999 min
 
 Why it works: the wheels now hold 999 999 − a + b, so the complement row shows 999 999 − (999 999 − a + b) = a − b. Adding has done a subtraction, and every wheel has turned forwards.
 
-::pascaline-lab{start=999256 complements=true title="Subtraction by complements: 743 − 256"}
+::pascaline-lab{start=999256 complements=true look="closed" title="Subtraction by complements: 743 − 256"}
 
-The machine above is set up for 743 − 256: its windows show the complement row, 000 743. Now dial in 256 and read the result in the same row. (Switch to **Digits** to see what the wheels really hold.)
+The machine above is set up for 743 − 256: its windows show the complement row, 000 743. Now dial in 256 and read the result in the same row. (Switch to **Digits** to slide the bar across and see what the wheels really hold.)
 
 ```answer
 id: pascaline/complement-subtract
