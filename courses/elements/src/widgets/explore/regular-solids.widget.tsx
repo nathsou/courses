@@ -151,8 +151,16 @@ function Turntable() {
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const s = SOLIDS[which];
   const faces = useMemo(() => hullFaces(s.vertices), [s]);
+  const svg = useRef<SVGSVGElement>(null);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
-    if (!spin) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) setSpin(false);
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    if (svg.current) io.observe(svg.current);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!spin || !visible) return;
     let raf = 0;
     let last = performance.now();
     const tick = (t: number) => {
@@ -162,9 +170,10 @@ function Turntable() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [spin]);
+  }, [spin, visible]);
   const scale = 95 / Math.max(...s.vertices.map((p) => Math.hypot(...p)));
   const P = s.vertices.map((p) => rot(p, angles.yaw, angles.pitch));
+  // Faces come with their corners anticlockwise from outside, so a face looks at the reader when its normal's z is positive.
   const drawn = faces
     .map((f) => {
       const n = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]]));
@@ -172,10 +181,21 @@ function Turntable() {
       return { f, facing: n[2], depth: c };
     })
     .sort((a, b) => a.depth - b.depth);
-  const light = (f: number[]) => {
+  /** The face's red, mixed with black where it turns away from a lamp above the reader's left shoulder, with white where it faces it. */
+  const paint = (f: number[]) => {
     const n = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]]));
-    const l = Math.hypot(...n);
-    return Math.abs(n[2] / l);
+    const d = Math.max(0, (-0.45 * n[0] + 0.7 * n[1] + 0.55 * n[2]) / Math.hypot(...n));
+    return d < 0.5 ? `color-mix(in oklab, var(--byrne-red) ${Math.round(58 + 84 * d)}%, #1a0d0a)` : `color-mix(in oklab, var(--byrne-red) ${Math.round(100 - 68 * (d - 0.5))}%, #fff)`;
+  };
+  // A great circle of the sphere round the solid, as two halves: behind and in front.
+  const equator = (front: boolean) => {
+    const pts: string[] = [];
+    for (let k = 0; k <= 48; k++) {
+      const t = (front ? 0 : Math.PI) + (k / 48) * Math.PI;
+      const side = Math.sin(angles.pitch) >= 0 ? 1 : -1;
+      pts.push(`${(95 * Math.cos(t)).toFixed(1)},${(95 * Math.sin(t) * side * Math.abs(Math.sin(angles.pitch))).toFixed(1)}`);
+    }
+    return pts.join(' ');
   };
   return (
     <div>
@@ -188,7 +208,8 @@ function Turntable() {
         <button className="chip-btn" onClick={() => setSpin(!spin)}>{spin ? 'Pause' : 'Spin'}</button>
       </div>
       <svg
-        viewBox="-120 -120 240 240"
+        ref={svg}
+        viewBox="-105 -105 210 210"
         style={{ maxWidth: 360, touchAction: 'none', cursor: 'grab' }}
         onPointerDown={(e) => ((drag.current = { x: e.clientX, y: e.clientY, ...angles }), setSpin(false), (e.target as SVGElement).setPointerCapture?.(e.pointerId))}
         onPointerMove={(e) => drag.current && setAngles({ yaw: drag.current.yaw + (e.clientX - drag.current.x) * 0.01, pitch: drag.current.pitch + (e.clientY - drag.current.y) * 0.01 })}
@@ -196,17 +217,30 @@ function Turntable() {
         role="img"
         aria-label={s.name}
       >
+        <defs>
+          <radialGradient id="solid-sphere" cx="0.36" cy="0.28" r="0.78">
+            <stop offset="0" stopColor="var(--byrne-blue)" stopOpacity="0.03" />
+            <stop offset="0.75" stopColor="var(--byrne-blue)" stopOpacity="0.13" />
+            <stop offset="1" stopColor="var(--byrne-blue)" stopOpacity="0.3" />
+          </radialGradient>
+        </defs>
+        <circle r={95} fill="url(#solid-sphere)" />
+        <polyline points={equator(false)} fill="none" stroke="var(--byrne-blue)" strokeWidth={0.7} strokeDasharray="2 3" />
         {drawn.map(({ f, facing }, i) => (
           <polygon
             key={i}
             points={f.map((j) => `${(P[j][0] * scale).toFixed(1)},${(-P[j][1] * scale).toFixed(1)}`).join(' ')}
-            fill={facing < 0 ? 'var(--byrne-yellow)' : 'var(--byrne-red)'}
-            fillOpacity={facing < 0 ? 0.08 : 0.25 + 0.6 * light(f)}
+            fill={facing < 0 ? 'var(--byrne-yellow)' : paint(f)}
+            fillOpacity={facing < 0 ? 0.08 : 0.86}
+            strokeLinejoin="round"
             stroke="var(--fig-ink)"
             strokeWidth={facing < 0 ? 0.5 : 1.2}
             strokeDasharray={facing < 0 ? '2 3' : undefined}
           />
         ))}
+        <polyline points={equator(true)} fill="none" stroke="var(--byrne-blue)" strokeWidth={0.9} />
+        <circle r={95} fill="none" stroke="var(--byrne-blue)" strokeWidth={0.9} />
+        {P.map((p, i) => p[2] > -1e-6 && <circle key={i} cx={p[0] * scale} cy={-p[1] * scale} r={2} fill="var(--fig-ink)" />)}
       </svg>
       <p>
         <b>{s.name}</b>: {s.faces}. Constructed in a sphere in <a href={`#/13.${s.book.split('.')[1]}`}>{s.book}</a>.
