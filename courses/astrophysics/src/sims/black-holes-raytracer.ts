@@ -1,19 +1,22 @@
 // Chapter 19 flagship: real-time Schwarzschild ray tracer (WebGPU fragment shader).
-// Units: r_s = 1, c = 1. Every pixel integrates its own null geodesic backwards from the camera
-// (RK4 on the Cartesian Binet equation), shading an accretion disk it crosses and the lensed sky it escapes to.
+// Units: r_s = 1, c = 1. The null geodesics that reach the camera are integrated once per camera distance
+// (black-holes/raytable.ts); every pixel looks up its own, shading the accretion disk where it crosses it and the
+// lensed sky it escapes to.
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { OrbitCamera } from '../lib/runtime/camera';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
+import { PostFX } from '../lib/runtime/post';
+import { rayTable, COLS, ROWS } from './black-holes/raytable';
 import { blackbodyRGB } from '../lib/physics/blackbody';
 import shader from './black-holes/raytrace.wgsl?raw';
 
 type Quality = 'low' | 'med' | 'high';
-const QUALITY: Record<Quality, { res: number; steps: number; k: number; label: string }> = {
-  low: { res: 0.5, steps: 180, k: 0.12, label: 'Low (fast)' },
-  med: { res: 0.8, steps: 300, k: 0.07, label: 'Medium' },
-  high: { res: 1.3, steps: 500, k: 0.04, label: 'High' },
+const QUALITY: Record<Quality, { res: number; spp: number; label: string }> = {
+  low: { res: 0.75, spp: 1, label: 'Low (fast)' },
+  med: { res: 1.5, spp: 2, label: 'Medium' },
+  high: { res: 2, spp: 4, label: 'High' },
 };
 
 const R_IN = 3; // ISCO in units of r_s
@@ -49,17 +52,29 @@ export default defineSim({
     const pipeline = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module, entryPoint: 'vs' },
-      fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+      fragment: { module, entryPoint: 'fs', targets: [{ format: PostFX.HDR }] },
       primitive: { topology: 'triangle-list' },
     });
     const ubo = device.createBuffer({ size: 9 * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const post = new PostFX(device, format);
+    const table = device.createTexture({ size: [2 * COLS, ROWS + 1], format: 'r32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     const lutBuf = device.createBuffer({ size: 256 * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(lutBuf, 0, blackbodyLUT());
     const bind = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: ubo } }, { binding: 1, resource: { buffer: lutBuf } }],
+      entries: [{ binding: 0, resource: { buffer: ubo } }, { binding: 1, resource: { buffer: lutBuf } }, { binding: 2, resource: table.createView() }],
     });
-    onDestroy(() => { ubo.destroy(); lutBuf.destroy(); });
+    onDestroy(() => { ubo.destroy(); lutBuf.destroy(); table.destroy(); post.destroy(); });
+
+    // The rays depend on the camera's distance only, so orbiting and playing cost no geodesics at all.
+    let tableFor = 0, psiC = 0;
+    const tableData = new Float32Array(2 * COLS * (ROWS + 1));
+    const updateTable = (d: number) => {
+      if (Math.abs(d / tableFor - 1) < 1e-6) return;
+      tableFor = d;
+      psiC = rayTable(d, tableData).psiC;
+      device.queue.writeTexture({ texture: table }, tableData, { bytesPerRow: 2 * COLS * 4 }, [2 * COLS, ROWS + 1]);
+    };
 
     // Peak of F ∝ r⁻³(1 − √(r_in/r)) is at r = (49/36) r_in.
     const rPk = (49 / 36) * R_IN;
@@ -81,8 +96,11 @@ export default defineSim({
 
     let res = QUALITY[s.quality].res;
     const applyRes = () => {
-      stage.canvas.width = Math.max(1, Math.round(stage.width * res));
-      stage.canvas.height = Math.max(1, Math.round(stage.height * res));
+      // `res` counts image pixels per CSS pixel; never render more than the screen can show.
+      const k = Math.min(res, Math.max(1, stage.dpr));
+      stage.canvas.width = Math.max(1, Math.round(stage.width * k));
+      stage.canvas.height = Math.max(1, Math.round(stage.height * k));
+      post.resize(stage.canvas.width, stage.canvas.height);
     };
 
     let fpsEMA = 0, lastT = performance.now();
@@ -100,8 +118,9 @@ export default defineSim({
       u.set([...eye, Math.tan(cam.fov / 2)], 0);
       u.set([rx, ry, 0, stage.width / stage.height], 4);
       u.set([...up, s.time], 8);
-      u.set([...fwd, q.steps], 12);
-      u.set([q.k, s.Tpeak, 1.15, Math.max(d * 1.001, 60)], 16);
+      updateTable(d);
+      u.set([...fwd, q.spp], 12);
+      u.set([psiC, s.Tpeak, stage.canvas.height, 0], 16);
       u.set([R_IN, R_OUT, Fmax, d], 20);
       u.set([-eye[0] / d, -eye[1] / d, -eye[2] / d, s.galaxy ? 1 : 0], 24);
       u.set([+s.lensing, +s.disk, +s.doppler, +s.gravz], 28);
@@ -110,18 +129,19 @@ export default defineSim({
 
       const enc = device.createCommandEncoder();
       const pass = enc.beginRenderPass({
-        colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+        colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
       });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bind);
       pass.draw(3);
       pass.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { exposure: 2.6, bloom: 0.16 });
       device.queue.submit([enc.finish()]);
 
       const now = performance.now();
       const dt = (now - lastT) / 1000; lastT = now;
       if (dt > 0 && dt < 0.5) fpsEMA = fpsEMA ? fpsEMA * 0.92 + 0.08 / dt : 1 / dt;
-      const shadow = (Math.asin(Math.min(1, (B_CRIT / d) * Math.sqrt(1 - 1 / d))) * 180) / Math.PI;
+      const shadow = (psiC * 180) / Math.PI;
       shadowOut.set(`${fmt(shadow, 3)}° (b = ${fmt(B_CRIT, 3)} r_s)`);
       perfOut.set(`${stage.canvas.width}×${stage.canvas.height} · ${loop.paused ? 'paused' : `${Math.round(fpsEMA)} fps`}`);
       if (loop.paused) lastT = 0;

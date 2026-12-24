@@ -70,17 +70,18 @@ export default defineSim({
       const W = stage.canvas.width, H = stage.canvas.height;
       eng.draw(enc, ctx.getCurrentTexture().createView(), camera.viewProj(W / H), W, H, {
         pointSize: 0.03, minPx: 0.9 * stage.dpr, brightness: 0.55 * (16384 / N) * (stage.dpr > 1.5 ? 1 : 1.5),
-        colorMode: 1, speedScale: 0.5,
+        colorMode: 1, speedScale: 0.5, post: { exposure: 1.4, bloom: 0.45, bg: [0.03, 0.035, 0.055] },
       });
       device.queue.submit([enc.finish()]);
       hud.textContent = `Q = ${fmt(Q, 2)} · t = ${Math.round(t * UNIT.Myr)} Myr ≈ ${fmt(t / Pref, 2)} rotations at 6 kpc`;
     }
 
     const loop = new Loop(null, render);
+    loop.maxFps = 60; // a fixed number of steps per frame
     stage.onResize(() => { eng.resize(stage.canvas.width, stage.canvas.height); loop.invalidate(); });
 
     const panel = new Panel(host);
-    panel.playPause(() => paused, (p) => { paused = p; });
+    panel.playPause(() => paused, (p) => { paused = loop.paused = p; });
     panel.button('Reset', reset);
     const qs = panel.slider('Toomre Q', { min: 0.2, max: 2.5, value: Q, step: 0.05, format: (v) => fmt(v, 2) }, (v) => { Q = v; reset(); });
     panel.button('Cold (Q = 0.4)', () => { Q = 0.4; qs.set(Q); reset(); });

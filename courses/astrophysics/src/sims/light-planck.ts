@@ -3,6 +3,7 @@
 // peak, Rayleigh–Jeans/Wien overlays, pinnable comparison curves, a perceived-colour swatch and
 // a glowing star disk rendered from the same physics.
 
+import { drawStar } from '../lib/ui/astro';
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
@@ -92,12 +93,7 @@ export default defineSim({
         halo.addColorStop(1, `rgba(${rgb},0)`);
         ctx.fillStyle = halo;
         ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2); ctx.fill();
-        const disk = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-        disk.addColorStop(0, '#fff');
-        disk.addColorStop(0.25, `rgba(${rgb},1)`);
-        disk.addColorStop(1, `rgba(${rgb},0.85)`);
-        ctx.fillStyle = disk;
-        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+        drawStar(ctx, cx, cy, R, T, { glow: 0 });
         ctx.fillStyle = SKY_TEXT;
         ctx.font = '11px JetBrains Mono, ui-monospace, monospace';
         ctx.textAlign = 'center';

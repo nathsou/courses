@@ -4,8 +4,7 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
-import { palette, onThemeChange } from '../lib/ui/theme';
-import { blackbodyCSS } from '../lib/physics/blackbody';
+import { SPACE, drawStar, drawBackdrop } from '../lib/ui/astro';
 
 // Sorted by radius, so zooming in keeps the small end in view.
 const STARS: { name: string; short: string; R: number; T: number }[] = [
@@ -21,8 +20,7 @@ const STARS: { name: string; short: string; R: number; T: number }[] = [
 
 export default defineSim({
   mount({ host }) {
-    let pal = palette();
-    onThemeChange(() => { pal = palette(); loop.invalidate(); });
+    const pal = SPACE; // a view of space: the same in both themes
 
     const stage = createStage(host, { aspect: 16 / 9 });
     const ctx = stage.canvas.getContext('2d')!;
@@ -54,7 +52,7 @@ export default defineSim({
     function render() {
       const { width: W, height: H, dpr } = stage;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+      drawBackdrop(ctx, W, H, 0.5);
       const baseline = H * 0.5;
       const maxR = Math.max(...STARS.map((s) => s.R));
       pxPerRsun = ((H * 0.4) / maxR) * zoom;
@@ -73,19 +71,11 @@ export default defineSim({
       STARS.forEach((s, i) => {
         const r = Math.max(1.5, s.R * pxPerRsun);
         const cx = centers[i];
-        const g = ctx.createRadialGradient(cx - r * 0.3, baseline - r * 0.3, 0, cx, baseline, r);
-        g.addColorStop(0, blackbodyCSS(s.T, 1));
-        g.addColorStop(1, blackbodyCSS(s.T, 0.75));
-        ctx.fillStyle = g;
+        if (cx - r > W) return;
+        drawStar(ctx, cx, baseline, r, s.T, { cells: s.R > 200 ? 3 : s.R > 5 ? 8 : 14, texture: s.R > 200 ? 0.8 : 0.35, glow: 1.5 });
         ctx.beginPath();
         ctx.arc(cx, baseline, r, 0, Math.PI * 2);
-        ctx.fill();
         if (i === hoverIdx) { ctx.strokeStyle = pal.fg; ctx.lineWidth = 1.5; ctx.stroke(); }
-        else if (r < 12) {
-          // pale blue-white dots vanish on the cream paper: give small stars a thin ink rim
-          ctx.beginPath(); ctx.arc(cx, baseline, r + 1.5, 0, Math.PI * 2);
-          ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.stroke();
-        }
       });
       // Name labels under the stars small enough to leave room. One straight row when they fit;
       // on narrow screens they would collide, so they are set on a slant (like a crowded chart axis),

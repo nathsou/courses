@@ -10,6 +10,7 @@
 // pulse brightness, the waterfall, and the beam sweep. Field lines are analytic dipole curves
 // r(θ) = L sin²θ in the magnetic frame, rotated into the world frame by the same R each frame.
 
+import { drawStar } from '../lib/ui/astro';
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
@@ -245,30 +246,27 @@ export default defineSim({
         const len = visualLC * 0.85;
         const rad = Math.sin(rho) * len;
         const base = Math.cos(rho) * len;
+        // Many faint slices of the cone stack up into a volume that fades with distance.
         ctx.fillStyle = pal.accent;
-        ctx.globalAlpha = 0.16 + 0.22 * I;
-        ctx.beginPath();
-        const [ex, ey] = proj(mx * 0.3, my * 0.3, mz * 0.3);
-        ctx.moveTo(ex, ey);
-        for (let i = 0; i <= 24; i++) {
-          const t = (i / 24) * Math.PI * 2;
-          const px = mx * base + (ux * Math.cos(t) + vx * Math.sin(t)) * rad;
-          const py = my * base + (uy * Math.cos(t) + vy * Math.sin(t)) * rad;
-          const pz = mz * base + (uz * Math.cos(t) + vz * Math.sin(t)) * rad;
-          const [X, Y] = proj(px, py, pz);
-          ctx.lineTo(X, Y);
+        const SLICES = 26;
+        for (let k = 0; k < SLICES; k++) {
+          const f = 0.06 + 0.94 * ((k + 0.5) / SLICES);
+          ctx.globalAlpha = (0.05 + 0.07 * I) * (1 - 0.8 * f);
+          ctx.beginPath();
+          for (let i = 0; i < 24; i++) {
+            const t = (i / 24) * Math.PI * 2, c = Math.cos(t) * rad * f, s = Math.sin(t) * rad * f, bf = base * f;
+            const [X, Y] = proj(mx * bf + ux * c + vx * s, my * bf + uy * c + vy * s, mz * bf + uz * c + vz * s);
+            i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+          }
+          ctx.closePath(); ctx.fill();
         }
-        ctx.closePath(); ctx.fill();
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
 
       // the star itself
       const [sx, sy] = proj(0, 0, 0);
-      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 13);
-      g.addColorStop(0, '#eaf3ff'); g.addColorStop(0.5, pal.accent); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill();
+      drawStar(ctx, sx, sy, 11, 14000, { glow: 2.4, limb: 0.5 });
 
       // observer line of sight (fixed in world space)
       const zeta = (zetaDeg * Math.PI) / 180;

@@ -8,12 +8,12 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
+import { PostFX } from '../lib/runtime/post';
 import { OrbitCamera } from '../lib/runtime/camera';
 import { Panel, fmt } from '../lib/ui/controls';
 import { onThemeChange, currentTheme } from '../lib/ui/theme';
 import computeCode from './planet-formation/disk.wgsl?raw';
 import renderCode from './planet-formation/render.wgsl?raw';
-import compositeCode from './planet-formation/composite.wgsl?raw';
 
 const TAU = Math.PI * 2;
 const G = 4 * Math.PI * Math.PI;
@@ -82,16 +82,13 @@ export default defineSim({
     const glob = device.createBuffer({ size: 32, usage: S | C | CS });
     const camBuf = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | C });
     const ringBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | C });
-    const compBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | C });
     const readBuf = device.createBuffer({ size: NB * 32 + NB * 16 + 32, usage: GPUBufferUsage.MAP_READ | C });
     let particles: GPUBuffer | null = null;
-    let hdr: GPUTexture | null = null;
 
     // ---------- pipelines
-    const [cmod, rmod, pmod] = await Promise.all([
+    const [cmod, rmod] = await Promise.all([
       checkShader(device, computeCode, 'pf-disk'),
       checkShader(device, renderCode, 'pf-render'),
-      checkShader(device, compositeCode, 'pf-composite'),
     ]);
     const vis = GPUShaderStage.COMPUTE;
     const cLayout = device.createBindGroupLayout({
@@ -119,7 +116,8 @@ export default defineSim({
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
     };
-    const HDR: GPUTextureFormat = 'rgba16float';
+    const HDR = PostFX.HDR;
+    const post = new PostFX(device, format);
     const sprite = (vs: string) => device.createRenderPipeline({
       layout: rPL,
       vertex: { module: rmod, entryPoint: vs },
@@ -133,14 +131,8 @@ export default defineSim({
       fragment: { module: rmod, entryPoint: 'fsRing', targets: [{ format: HDR, blend: additive }] },
       primitive: { topology: 'line-list' },
     });
-    const pComp = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: pmod, entryPoint: 'vsFull' },
-      fragment: { module: pmod, entryPoint: 'fsComposite', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
-    });
 
-    let cBind: GPUBindGroup, rBind: GPUBindGroup, compBind: GPUBindGroup | null = null;
+    let cBind: GPUBindGroup, rBind: GPUBindGroup;
 
     function writeParams() {
       const mSolid = MMSN_SOLIDS * diskScale * MEARTH;
@@ -319,7 +311,7 @@ export default defineSim({
     // ---------- the loop: fixed-rate ticks queue GPU steps, render dispatches them
     let pending = 0;
     const loop = new Loop(() => { pending += stepsPerTick; }, render, 1 / 60);
-    stage.onResize(() => { hdr?.destroy(); hdr = null; loop.invalidate(); });
+    stage.onResize(() => loop.invalidate());
     cam.onChange = () => loop.invalidate();
 
     const camData = new Float32Array(24);
@@ -327,17 +319,12 @@ export default defineSim({
       if (!particles) return;
       cam.update(frameDt);
       const W = stage.canvas.width, H = stage.canvas.height;
-      if (!hdr || hdr.width !== W || hdr.height !== H) {
-        hdr?.destroy();
-        hdr = device.createTexture({ size: [W, H], format: HDR, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-        compBind = device.createBindGroup({ layout: pComp.getBindGroupLayout(0), entries: [{ binding: 0, resource: hdr.createView() }, { binding: 1, resource: { buffer: compBuf } }] });
-      }
+      post.resize(W, H);
       camData.set(cam.viewProj(stage.width / stage.height), 0);
       camData.set([W, H, stage.dpr, colourMode], 16);
       camData.set([SNOW, NB, 1, Math.min(0.5, 0.18 * Math.sqrt(131072 / nParticles))], 20);
       device.queue.writeBuffer(camBuf, 0, camData);
       const light = currentTheme() === 'light';
-      device.queue.writeBuffer(compBuf, 0, new Float32Array(light ? [0.035, 0.04, 0.065, 1, 1.1, 0, 0, 0] : [0.012, 0.014, 0.024, 1, 1.1, 0, 0, 0]));
 
       const enc = device.createCommandEncoder();
       const n = Math.min(pending, 48);
@@ -357,18 +344,14 @@ export default defineSim({
         simYears += n * DT;
       }
       const rp = enc.beginRenderPass({
-        colorAttachments: [{ view: hdr.createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
+        colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
       });
       rp.setBindGroup(0, rBind);
       rp.setPipeline(pRings); rp.draw(384, 4);
       rp.setPipeline(pParticles); rp.draw(6, nParticles);
       rp.setPipeline(pBodies); rp.draw(6, NB + 1);
       rp.end();
-      const cpass = enc.beginRenderPass({
-        colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
-      });
-      cpass.setPipeline(pComp); cpass.setBindGroup(0, compBind!); cpass.draw(3);
-      cpass.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { exposure: 1.1, bloom: 0.5, gamma: 1, bg: light ? [0.035, 0.04, 0.065] : [0.012, 0.014, 0.024] });
       device.queue.submit([enc.finish()]);
 
       if (!reading && frame++ % 10 === 0) readback();
@@ -443,9 +426,9 @@ export default defineSim({
       setVisible: (v) => loop.setVisible(v),
       destroy() {
         loop.destroy();
-        for (const b of [params, bodies, aux, counts, glob, camBuf, ringBuf, compBuf, readBuf]) b.destroy();
+        for (const b of [params, bodies, aux, counts, glob, camBuf, ringBuf, readBuf]) b.destroy();
         particles?.destroy();
-        hdr?.destroy();
+        post.destroy();
       },
     };
   },

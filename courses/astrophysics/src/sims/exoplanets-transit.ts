@@ -7,7 +7,7 @@ import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
 import { palette, onThemeChange } from '../lib/ui/theme';
-import { blackbodyRGB } from '../lib/physics/blackbody';
+import { SPACE, drawBackdrop, drawStar } from '../lib/ui/astro';
 import { transitDepthAt } from './exoplanets/lib';
 
 const A_OVER_R = 30; // schematic a/R* (a hot Jupiter-ish orbit)
@@ -40,8 +40,6 @@ export default defineSim({
 
     const star = () => ({ radiusSun: 1, massSun: 1, tempK: 5800, limbU1: u1Ctl.get(), limbU2: U2 });
     const planet = (rp: number, b: number) => ({ periodDays: 1, radiusEarth: rp * R_RATIO, impactParam: b, t0Days: 0 });
-    const [sr, sg, sb] = blackbodyRGB(5800);
-    const starRGB = (I: number) => `rgb(${Math.round(255 * Math.min(1, sr * I))},${Math.round(255 * Math.min(1, sg * I))},${Math.round(255 * Math.min(1, sb * I))})`;
     let phase = -PH_MAX;
     const NC = 400;
     const curveX = new Float64Array(NC + 1), curveY = new Float64Array(NC + 1);
@@ -56,24 +54,17 @@ export default defineSim({
       // --- disc view: a limb-darkened star, I(μ) = 1 − u₁(1−μ) − u₂(1−μ)² ---
       const w = diskStage.width, h = diskStage.height, dpr = diskStage.dpr;
       dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dctx.clearRect(0, 0, w, h);
+      drawBackdrop(dctx, w, h, 0.6);
       const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.4;
-      const grad = dctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-      for (let k = 0; k <= 12; k++) {
-        const r = k / 12, mu = Math.sqrt(Math.max(0, 1 - r * r));
-        const I = 1 - u1 * (1 - mu) - U2 * (1 - mu) ** 2;
-        grad.addColorStop(r, starRGB(I));
-      }
-      dctx.fillStyle = grad;
-      dctx.beginPath(); dctx.arc(cx, cy, R, 0, 2 * Math.PI); dctx.fill();
+      drawStar(dctx, cx, cy, R, 5800, { limb: u1, limb2: U2, texture: 0.25, cells: 18, glow: 1.22 });
       // transit chord, then the planet's silhouette at the same geometry the light curve uses
       const py = cy - b * R;
-      dctx.strokeStyle = pal.faint; dctx.setLineDash([3, 3]); dctx.lineWidth = 1;
+      dctx.strokeStyle = SPACE.faint; dctx.setLineDash([3, 3]); dctx.lineWidth = 1;
       dctx.beginPath(); dctx.moveTo(0, py); dctx.lineTo(w, py); dctx.stroke();
       dctx.setLineDash([]);
       const px = cx + A_OVER_R * Math.sin(2 * Math.PI * phase) * R;
-      dctx.fillStyle = '#0b0b10';
-      dctx.strokeStyle = pal.muted;
+      dctx.fillStyle = SPACE.bg;
+      dctx.strokeStyle = 'rgba(160,175,210,0.55)';
       dctx.beginPath(); dctx.arc(px, py, rp * R, 0, 2 * Math.PI); dctx.fill(); dctx.stroke();
 
       // --- light curve (y range follows the depth); the curve is recomputed only when a slider moves ---

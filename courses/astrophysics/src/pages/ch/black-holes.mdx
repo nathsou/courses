@@ -52,7 +52,7 @@ import Portrait from '../../components/Portrait.astro';
   g: ['Frequency shift factor', 'ν_obs/ν_emit. Intensity scales as g⁴, so a 30% blueshift nearly triples the brightness.'],
   Omega: ['Orbital angular velocity', '√(GM/r³): the gas moves at up to c/2 near the ISCO, which drives the Doppler beaming.'],
   ell: ['Photon angular momentum per energy', 'Positive for light emitted along the gas\'s motion: that light is blueshifted.'],
-  x: ['Photon position (Cartesian)', 'The ray tracer integrates this directly, avoiding polar-coordinate singularities.'],
+  x: ['Photon position (Cartesian)', 'Position in the plane of the ray. The ray tracer integrates this directly, avoiding polar-coordinate singularities.'],
   h2: ['Squared angular momentum of the ray', 'Conserved; it sets the strength of the bending. Radial rays (h = 0) are not bent at all.'],
   eta: ['Radiative efficiency', 'Fraction of rest-mass energy released as light: 5.7% here, versus 0.7% for fusion.'],
   TH: ['Hawking temperature', 'Inversely proportional to mass: big holes are colder than the cosmic microwave background.'],
@@ -351,7 +351,7 @@ It escapes, but only after whirling round the photon sphere. Near the unstable c
 
 ## Seeing a black hole
 
-What would you actually see near a black hole with an accretion disk? You have to trace light rays through the geometry, and that is what the flagship simulation does. Every pixel sends a ray *backwards* from the camera and integrates it through Schwarzschild spacetime until it falls through the horizon, escapes to the sky, or crosses the thin disk that extends outward from the ISCO.
+What would you actually see near a black hole with an accretion disk? You have to trace light rays through the geometry, and that is what the flagship simulation does. Every pixel follows a ray *backwards* from the camera through Schwarzschild spacetime until it falls through the horizon or escapes to the sky, and notes where it crosses the thin disk that extends outward from the ISCO.
 
 <Predict question="You look at a black hole with a thin disk almost exactly edge-on. What do you see directly above the black hole?" choices={['Black sky: the disk is a thin line', 'The far side of the disk, bent up over the top', 'A relativistic jet']} answer={1}>
 Light from the far side of the disk, behind the hole, passes over the top and is bent down towards you. The part of the disk you should not be able to see appears as an arch over the shadow, and a second arch appears underneath it. This is the iconic "Interstellar" look, and it is pure geometry. Tilt the camera and watch the arch move.
@@ -398,47 +398,38 @@ where $\ell$ is the photon's conserved angular momentum per unit energy about th
 </Tiers>
 
 <Hood title="a WebGPU geodesic ray tracer">
-The whole renderer is one full-screen fragment shader. Each pixel is independent, which makes this an embarrassingly parallel problem and a natural fit for a GPU. There are no meshes and no textures except a 256-entry blackbody colour look-up table.
+Every pixel asks the same question: which way did the light that arrives here come from, and what did it pass on the way? The obvious method integrates one geodesic per pixel, a hundred or so Runge–Kutta steps each. The symmetry of a non-spinning hole allows something far cheaper.
 
-**What to integrate.** The full geodesic equation has eight coupled first-order ODEs, with Christoffel symbols. We need much less. Every Schwarzschild geodesic lies in a plane through the centre, and a photon's path shape depends only on $b$. So we integrate the photon's 3D *spatial* path in plain Cartesian coordinates with a fictitious central force chosen to reproduce the Binet equation. For any central acceleration $f(r)\hat r$ with conserved $h = |\vec x\times\dot{\vec x}|$, Binet gives $u'' + u = -f/(h^2u^2)$. Setting $f = -\tfrac32 h^2/r^4$ (in units $r_s = c = 1$) gives exactly $u'' + u = \tfrac32 u^2$:
+**One number per ray.** Every Schwarzschild geodesic lies in a plane through the centre, and a photon's path shape depends only on $b$. For a camera at a given distance, $b$ depends only on the angle $\psi$ between the line of sight and the direction to the hole. So all the rays in the picture are the *same* one-parameter family of curves, turned about the line from the camera to the hole. We integrate the family once, about a thousand values of $\psi$, and store $u = 1/r$ as a function of $\psi$ and the swept angle $\phi$ in a small texture. Each pixel then looks its ray up. The table takes about ten milliseconds and is rebuilt only when the camera's distance changes; orbiting the hole costs no geodesics at all.
+
+**What to integrate.** We integrate the photon's *spatial* path in its plane, in Cartesian coordinates, with a fictitious central force chosen to reproduce the Binet equation. For any central acceleration $f(r)\hat r$ with conserved $h = |\vec x\times\dot{\vec x}|$, Binet gives $u'' + u = -f/(h^2u^2)$. Setting $f = -\tfrac32 h^2/r^4$ (in units $r_s = c = 1$) gives exactly $u'' + u = \tfrac32 u^2$:
 
 $$
 \ddot{\term{x}{\vec x}} = -\frac32\,\term{h2}{h^2}\,\frac{\term{x}{\vec x}}{\term{r}{r}^5}.
 $$
 
-This avoids polar-coordinate singularities, gives the out-of-plane direction for free, and costs one `rsqrt`-ish operation per force evaluation. The parameter is not affine, but we never need arrival times.
+This has no trouble with rays that aim straight at the hole, where $\phi$ hardly changes and $u(\phi)$ becomes a vertical line. The parameter is not affine, but we never need arrival times.
 
-**Initial conditions.** A camera hovering at radius $r_c$ is a static observer. Its local sky is related to coordinate directions by the $\sqrt{1-r_s/r}$ radial stretch, so a local direction $\hat n = n_r\hat r + \vec n_t$ becomes coordinate velocity $\propto n_r\sqrt{1 - 1/r_c}\,\hat r + \vec n_t$. The equation is homogeneous in the velocity scale, so only the direction matters. With this correction the rendered shadow has exactly the angular size quoted in the readout. The disk's redshift also includes the camera's own blueshift, $1/\sqrt{1-1/r_c}$.
+**Initial conditions.** A camera hovering at radius $r_c$ is a static observer. Its local sky is related to coordinate directions by the $\sqrt{1-r_s/r}$ radial stretch, so a local direction $\hat n = n_r\hat r + \vec n_t$ becomes coordinate velocity $\propto n_r\sqrt{1 - 1/r_c}\,\hat r + \vec n_t$. With this correction the rendered shadow has exactly the angular size quoted in the readout. The disk's redshift also includes the camera's own blueshift, $1/\sqrt{1-1/r_c}$.
 
-**The integrator** is classical RK4 ([Appendix A5](/ch/primer-odes/) covers integrators). It is not symplectic, but each ray lives for a few hundred steps, not millions, so secular drift doesn't matter (compare Chapter 2). What does matter is the step size. Near the hole the curvature scale is $\sim r$, so we take $\Delta\lambda = k\,r$ with $k = 0.04$–$0.12$ (quality setting). This gives many steps per orbit near the photon sphere and a logarithmic march out to the escape sphere, about 30 steps from $r = 2$ to $r = 60$.
+**The integrator** is classical RK4 ([Appendix A5](/ch/primer-odes/) covers integrators), in double precision on the CPU, with a step proportional to $r$. A ray ends at the horizon ($u = 1$) or at infinity ($u = 0$), after sweeping an angle $\phi_\text{end}$. Near the edge of the shadow $\phi_\text{end}$ grows without limit, by one radian for every factor $e$ closer to the critical ray, so the table's columns crowd together there.
+
+**In the shader** a ray that starts along $\hat e_1$ (towards the camera) and sets off sideways along $\hat e_2$ is at $r(\phi)(\cos\phi\,\hat e_1 + \sin\phi\,\hat e_2)$. It meets the plane of the disk where the $z$ component vanishes: at one angle $\phi_0$, and again every half turn after that.
 
 ```wgsl
-fn accel(p: vec3f, k: f32) -> vec3f {
-  let r2 = dot(p, p);
-  return -k * p / (r2 * r2 * sqrt(r2));        // k = (3/2) h²
-}
-// … per pixel:
-for (var i = 0; i < maxSteps; i++) {
-  let r = length(p);
-  if (r < 1.0) { break; }                                   // horizon
-  if (r > u.prm.w && dot(p, v) > 0.0) { escaped = true; break; }
-  let dt = u.prm.x * r;                                      // step ∝ r
-  let p0 = p;
-  rk4(&p, &v, dt, k);
-  if (p0.z * p.z < 0.0) {                                    // crossed the disk plane
-    let pc = mix(p0, p, p0.z / (p0.z - p.z));
-    let e = diskEmit(pc, lam);
-    col += trans * e.rgb;  trans *= 1.0 - e.a;
-    if (trans < 0.02) { break; }
-  }
+var phi = atan2(-ray.e1.z, ray.e2.z);
+if (phi < 0.0) { phi += PI; }
+for (var c = 0; c < 4 && phi < ray.end; c++) {
+  let r = 1.0 / uAt(ray, phi);                 // two table look-ups, interpolated
+  let e = diskEmit(r * (cos(phi) * ray.e1 + sin(phi) * ray.e2), lam);
+  col += trans * e.rgb;  trans *= 1.0 - e.a;   // composite front to back
+  phi += PI;                                   // the next image of the disk
 }
 ```
 
-**Termination.** A ray stops when (i) $r < r_s$, and it is black; (ii) $r$ exceeds the escape radius (60 $r_s$) while moving outward, and it samples the procedural sky in its *final* direction; (iii) the disk has made it nearly opaque; or (iv) it runs out of steps. Case (iv) happens only for rays within a hair of the photon sphere, and they are painted black. That is the right limit, since such rays hug the orbit for ever. Each crossing of the plane $z = 0$ is located by linear interpolation between steps, and it is composited front to back. A ray can cross the disk up to three times, which is how the secondary and tertiary images appear.
+The first pass of this loop draws the direct image, the second the arch and the secondary image under the shadow, and the third the thin photon ring. That ring is a fraction of a pixel wide, so each pixel is sampled at two to four points (the quality setting) and averaged. If the ray escapes, its final direction is $\cos\phi_\text{end}\,\hat e_1 + \sin\phi_\text{end}\,\hat e_2$, and it picks up the procedural sky there.
 
-**Precision.** Everything is f32, which is safe because the units keep every number of order 1: $r\in[1, 60]$, $h\in[0, 60]$. The dangerous term is $1/r^5$, but it is only evaluated for $r \ge 1$, so it never overflows. The main f32 error is in the photon ring: rays within $\sim10^{-7}$ of $b_c$ cannot be distinguished, but they would need about $\ln(10^7)/2\pi\approx 2.6$ turns to separate anyway, far thinner than a pixel.
-
-**Cost.** The cost is $O(\text{pixels}\times\text{steps})$ with 4 force evaluations per step. At "Medium" (80% resolution, at most 300 steps) most rays finish in 40–80 steps. Rays that graze the photon sphere use the full budget, and they are a thin ring of pixels. Resolution is the main knob. The canvas is rendered at reduced size and upscaled by the browser's bilinear filter. The accretion flow is textured with two cross-faded layers of fBm noise, advected at the local Kepler rate and reset in turn, so the shearing pattern never winds up.
+**Cost.** Per-pixel integration costs $O(\text{pixels}\times\text{steps})$; the table costs $O(\text{rays}\times\text{steps})$ on a much smaller set of rays, plus a constant per pixel. The trick needs spherical symmetry. Around a spinning (Kerr) hole rays leave their planes, and codes go back to integrating every pixel. Most of the remaining work is in the accretion flow, which is textured with two cross-faded layers of fBm noise, advected at the local Kepler rate and reset in turn, so the shearing pattern never winds up.
 </Hood>
 
 ## Accretion: the most efficient engine in nature

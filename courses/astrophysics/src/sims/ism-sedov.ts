@@ -5,6 +5,7 @@
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
+import { SPACE, drawBackdrop, drawRemnant } from '../lib/ui/astro';
 import { palette, onThemeChange } from '../lib/ui/theme';
 import { mp } from '../lib/physics/constants';
 
@@ -51,12 +52,12 @@ export default defineSim({
       // --- blast panel ---
       const { width: W, height: H, dpr } = blastStage;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      const cx = W / 2, cy = H / 2;
+      drawBackdrop(ctx, W, H);
+      const cx = W / 2, cy = H / 2 - 14;
       const Rmax_pc = R_of_t(Math.min(tMyr, 3) * 1e6 * YR, E, rho) / PC;
-      const scale = Math.min(W, H) / (2.4 * Math.max(Rmax_pc, 5));
+      const scale = Math.min(W, H) / (2.6 * Math.max(Rmax_pc, 5));
       // faded trail of earlier radii
-      ctx.strokeStyle = pal.faint;
+      ctx.strokeStyle = SPACE.faint; ctx.lineWidth = 1;
       for (let f = 0.2; f <= 1; f += 0.2) {
         const r = R_of_t(f * tMyr * 1e6 * YR, E, rho) / PC;
         ctx.globalAlpha = 0.35;
@@ -65,21 +66,19 @@ export default defineSim({
       ctx.globalAlpha = 1;
       const R_pc = R_of_t(tMyr * 1e6 * YR, E, rho) / PC;
       const radiative = tMyr * 1e6 > tRad;
-      ctx.strokeStyle = radiative ? pal.bad : pal.accent;
-      ctx.lineWidth = 2.5;
+      // The shell cools gradually around t_cool; a thin line marks the shock itself.
+      const cooled = Math.max(0, Math.min(1, 0.5 + Math.log10((tMyr * 1e6) / tRad) * 1.2));
+      drawRemnant(ctx, cx, cy, R_pc * scale, cooled);
+      ctx.strokeStyle = radiative ? '#ff8a76' : '#9fc4ff';
+      ctx.globalAlpha = 0.7; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, R_pc * scale, 0, Math.PI * 2); ctx.stroke();
-      // hot interior glow
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R_pc * scale);
-      g.addColorStop(0, 'rgba(255,140,60,0.35)');
-      g.addColorStop(1, 'rgba(255,140,60,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(cx, cy, R_pc * scale, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = pal.fg;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = SPACE.fg;
       ctx.font = '12px JetBrains Mono, ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`R = ${fmt(R_pc, 3)} pc  at  t = ${fmt(tMyr, 3)} Myr`, 12, H - 32);
-      ctx.fillStyle = radiative ? pal.bad : pal.muted;
-      ctx.fillText(radiative ? 'radiative stage: shell has cooled, no longer adiabatic' : 'adiabatic Sedov–Taylor stage', 12, H - 14);
+      ctx.fillStyle = radiative ? '#ff8a76' : SPACE.muted;
+      ctx.fillText(radiative ? 'radiative stage: the shell has cooled' : 'adiabatic Sedov–Taylor stage', 12, H - 14);
 
       // --- R(t) plot ---
       plot.draw(() => {

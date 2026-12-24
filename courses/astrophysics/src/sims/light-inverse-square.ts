@@ -2,11 +2,12 @@
 // away: the total flux you collect falls as 1/d², but as long as the disk is still resolved, the
 // brightness of *each pixel on the disk* does not change — only the disk shrinks.
 
+import { blackbodyRGB } from '../lib/physics/blackbody';
+import { drawStar } from '../lib/ui/astro';
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { palette, onThemeChange } from '../lib/ui/theme';
 import { Rsun, Lsun, sigmaSB } from '../lib/physics/constants';
-import { blackbodyRGB } from '../lib/physics/blackbody';
 
 export default defineSim({
   mount({ host }) {
@@ -34,13 +35,7 @@ export default defineSim({
 
       const [r, g, b] = blackbodyRGB(T);
       const rgb = `${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0}`;
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, angRadiusPx * 3);
-      glow.addColorStop(0, `rgba(${rgb},0.5)`);
-      glow.addColorStop(1, `rgba(${rgb},0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(cx, cy, angRadiusPx * 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgb(${rgb})`;
-      ctx.beginPath(); ctx.arc(cx, cy, angRadiusPx, 0, Math.PI * 2); ctx.fill();
+      drawStar(ctx, cx, cy, angRadiusPx, T, { limb: 0, texture: 0, glow: 2.6 }); // uniform, like the ideal disc in the text
 
       // "detector" with a small grid of pixels sampling the disk, to the right
       const detW = Math.min(W * 0.45, H * 0.7, 220), detH = detW, detX = W * 0.68;

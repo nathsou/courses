@@ -16,7 +16,8 @@ import { Panel, fmt } from '../lib/ui/controls';
 import commonWGSL from './scales/common.wgsl?raw';
 import pointsWGSL from './scales/points.wgsl?raw';
 import spheresWGSL from './scales/spheres.wgsl?raw';
-import tonemapWGSL from './scales/tonemap.wgsl?raw';
+import earthURL from './scales/earth.png?url';
+import { PostFX } from '../lib/runtime/post';
 import {
   AU, PC, KPC, MPC, LY, R_EARTH, R_SUN_GC, R_CMB, IDENT, GAL2ECL, EARTH_AU, MOON_POS, VOYAGER1_AU, JADES_MPC,
   STARS, LOCAL, CLUSTERS, planets, apply3, starPos, galPosMpc, clusterPos,
@@ -116,8 +117,8 @@ export default defineSim({
     };
     const pointMod = mod(commonWGSL + pointsWGSL);
     const sphereMod = mod(commonWGSL + spheresWGSL);
-    const toneMod = mod(tonemapWGSL);
-    const HDR: GPUTextureFormat = 'rgba16float';
+    const HDR = PostFX.HDR;
+    const post = new PostFX(device, format);
     const add: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
     const absorb: GPUBlendState = { color: { srcFactor: 'zero', dstFactor: 'one-minus-src' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } };
 
@@ -130,6 +131,8 @@ export default defineSim({
     const sphereBGL = device.createBindGroupLayout({ entries: [
       { binding: 0, visibility: V | FR, buffer: { type: 'uniform' } },
       { binding: 1, visibility: V | FR, buffer: { type: 'uniform' } },
+      { binding: 2, visibility: FR, texture: {} },
+      { binding: 3, visibility: FR, sampler: {} },
     ] });
     const layerPL = device.createPipelineLayout({ bindGroupLayouts: [layerBGL] });
     const spherePL = device.createPipelineLayout({ bindGroupLayouts: [sphereBGL] });
@@ -154,17 +157,10 @@ export default defineSim({
     });
     const spherePipe = mkSpherePipe(true);
     const cmbPipe = mkSpherePipe(false);
-    const tonePipe = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: toneMod, entryPoint: 'vs' },
-      fragment: { module: toneMod, entryPoint: 'fs', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
-    });
 
     const buffers: GPUBuffer[] = [];
     const ubuf = (size: number) => { const b = device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); buffers.push(b); return b; };
     const frameBuf = ubuf(160);
-    const toneBuf = ubuf(16);
 
     // ---------------------------------------------------------------- layers
     type Kind = 'points' | 'dust' | 'lines';
@@ -215,11 +211,16 @@ export default defineSim({
     upload(moonL, moonOrbit());
 
     // ---------------------------------------------------------------- spheres
+    const earthImg = await createImageBitmap(await (await fetch(earthURL)).blob(), { colorSpaceConversion: 'none' });
+    const earthTex = device.createTexture({ size: [earthImg.width, earthImg.height], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+    device.queue.copyExternalImageToTexture({ source: earthImg }, { texture: earthTex }, [earthImg.width, earthImg.height]);
+    onDestroy(() => earthTex.destroy());
+    const earthView = earthTex.createView(), earthSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat' });
     interface Sph { kind: number; world: () => number[]; radius: number; fade: Knots; glowPx: number; halo: number; ub: GPUBuffer; bg: GPUBindGroup }
     const spheres: Sph[] = [];
     const mkSphere = (kind: number, world: () => number[], radius: number, fade: Knots, glowPx: number, halo: number, pipe: GPURenderPipeline) => {
       const ub = ubuf(80);
-      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: frameBuf } }, { binding: 1, resource: { buffer: ub } }] });
+      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: frameBuf } }, { binding: 1, resource: { buffer: ub } }, { binding: 2, resource: earthView }, { binding: 3, resource: earthSmp }] });
       const s: Sph = { kind, world, radius, fade, glowPx, halo, ub, bg };
       spheres.push(s);
       return s;
@@ -231,13 +232,13 @@ export default defineSim({
     const sCMB = mkSphere(3, () => [0, 0, 0], R_CMB, [[25.8, 0], [26.7, 1], [30, 1]], 1, 1.05, cmbPipe);
 
     // ---------------------------------------------------------------- render targets
-    let hdrTex: GPUTexture | null = null, depthTex: GPUTexture | null = null, toneBG: GPUBindGroup | null = null;
-    function targets() {
-      hdrTex?.destroy(); depthTex?.destroy();
-      const size = [stage.canvas.width, stage.canvas.height];
-      hdrTex = device.createTexture({ size, format: HDR, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-      depthTex = device.createTexture({ size, format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT });
-      toneBG = device.createBindGroup({ layout: tonePipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: hdrTex.createView() }, { binding: 1, resource: { buffer: toneBuf } }] });
+    let depthView: GPUTextureView, depthTex: GPUTexture | null = null;
+    function targets(w: number, h: number) {
+      if (w === post.width && h === post.height) return;
+      post.resize(w, h);
+      depthTex?.destroy();
+      depthTex = device.createTexture({ size: [post.width, post.height], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      depthView = depthTex.createView();
     }
 
     // ---------------------------------------------------------------- overlay: labels, title, scale bar
@@ -342,7 +343,6 @@ export default defineSim({
     const frameData = new Float32Array(40);
     const layerData = new Float32Array(20);
     const sphereData = new Float32Array(20);
-    const toneData = new Float32Array([1, 1, 0, 0]);
     const proj = new Float32Array(16);
     const view = new Float32Array(16);
 
@@ -416,15 +416,13 @@ export default defineSim({
         sphereData.set([c[0], c[1], c[2], r, c0[0], c0[1], c0[2], s.kind, c1[0], c1[1], c1[2], knot(z, s.fade), c2[0], c2[1], c2[2], half, sd[0] / sl, sd[1] / sl, sd[2] / sl, s.glowPx * dpr]);
         device.queue.writeBuffer(s.ub, 0, sphereData);
       }
-      toneData[0] = 1.0;
-      device.queue.writeBuffer(toneBuf, 0, toneData);
 
       // ---- draw
-      if (!hdrTex || hdrTex.width !== W || hdrTex.height !== H) targets();
+      targets(W, H);
       const enc = device.createCommandEncoder();
       const pass = enc.beginRenderPass({
-        colorAttachments: [{ view: hdrTex!.createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
-        depthStencilAttachment: { view: depthTex!.createView(), depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 1 },
+        colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
+        depthStencilAttachment: { view: depthView, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 1 },
       });
       pass.setPipeline(spherePipe);
       for (const s of [sEarth, sMoon, sSun]) if (knot(z, s.fade) > 0.002) { pass.setBindGroup(0, s.bg); pass.draw(6); }
@@ -435,11 +433,7 @@ export default defineSim({
         else { pass.setPipeline(L.kind === 'dust' ? dustPipe : pointPipe); pass.setBindGroup(0, L.bg!); pass.draw(4, L.count); }
       }
       pass.end();
-      const tp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
-      tp.setPipeline(tonePipe);
-      tp.setBindGroup(0, toneBG!);
-      tp.draw(3);
-      tp.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { bloom: 0.35, bg: [0.035, 0.042, 0.07], vignette: 0.35 });
       device.queue.submit([enc.finish()]);
 
       // ---- overlay (CSS px)
@@ -477,7 +471,7 @@ export default defineSim({
     panel.select('Jump to', [{ value: '', label: '—' }, ...PRESETS.map(([l, v]) => ({ value: String(v), label: l }))], '', (v) => { if (v) { setZ(+v); tour = false; syncTour(); touched(); } });
     panel.select('Particles', [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }], quality as 'low', (v) => { quality = v; build(); loop.invalidate(); });
 
-    onDestroy(() => { buffers.forEach((b) => b.destroy()); layers.forEach((L) => L.sb?.destroy()); hdrTex?.destroy(); depthTex?.destroy(); });
+    onDestroy(() => { buffers.forEach((b) => b.destroy()); layers.forEach((L) => L.sb?.destroy()); post.destroy(); depthTex?.destroy(); });
     return { setVisible: (v) => loop.setVisible(v), destroy: () => loop.destroy() };
   },
 });

@@ -5,10 +5,19 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
-import { palette, onThemeChange } from '../lib/ui/theme';
 
 const NX = 96;
 const NY = 56;
+
+// Temperature ramp, cold to hot, in the order a glowing body takes: near-black, deep red, orange, pale yellow.
+const HEAT = new Uint8ClampedArray(256 * 3);
+{
+  const stops = [[20, 14, 40], [74, 20, 62], [150, 34, 48], [214, 84, 34], [246, 158, 62], [255, 236, 190]];
+  for (let i = 0; i < 256; i++) {
+    const f = (i / 255) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f));
+    for (let c = 0; c < 3; c++) HEAT[i * 3 + c] = stops[k][c] + (stops[k + 1][c] - stops[k][c]) * (f - k);
+  }
+}
 
 function idx(x: number, y: number) { return y * NX + x; }
 
@@ -16,8 +25,6 @@ export default defineSim({
   mount({ host, onDestroy }) {
     const stage = createStage(host, { aspect: NX / NY, maxDpr: 2 });
     const ctx2 = stage.canvas.getContext('2d')!;
-    let pal = palette();
-    onThemeChange(() => { pal = palette(); loop.invalidate(); });
 
     // Fields: T (temperature 0..1), vorticity w, streamfunction psi, velocity u,v
     const T = new Float64Array(NX * NY);
@@ -27,12 +34,17 @@ export default defineSim({
     const psi = new Float64Array(NX * NY);
     const u = new Float64Array(NX * NY);
     const v = new Float64Array(NX * NY);
+    // Tracer motes: position, and the smoothed velocity that sets their streak.
+    const NT = 420, TRAIL = 5;
+    const tx = new Float32Array(NT), ty = new Float32Array(NT), tu = new Float32Array(NT), tv = new Float32Array(NT);
+    const scatter = (k: number) => { tx[k] = 1 + Math.random() * (NX - 3); ty[k] = 1 + Math.random() * (NY - 3); tu[k] = tv[k] = 0; };
+    for (let k = 0; k < NT; k++) scatter(k);
     const img = ctx2.createImageData(NX, NY);
     const off = document.createElement('canvas');
     off.width = NX; off.height = NY;
     const offCtx = off.getContext('2d')!;
 
-    const s = { deltaT: 1.2, viscosity: 0.06, running: true };
+    const s = { deltaT: 1.2, viscosity: 0.06 };
 
     function initFields() {
       for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
@@ -76,7 +88,6 @@ export default defineSim({
     }
 
     function step(h: number) {
-      if (!s.running) return;
       solvePoisson();
       velocityFromPsi();
       // Advect T and w semi-Lagrangian (unconditionally stable), then diffuse and force.
@@ -110,61 +121,51 @@ export default defineSim({
         wn[idx(0, y)] = 0; wn[idx(NX - 1, y)] = 0;
       }
       T.set(Tn); w.set(wn);
+      for (let k = 0; k < NT; k++) {
+        const uu = sampleBilinear(u, tx[k], ty[k]), vv = sampleBilinear(v, tx[k], ty[k]);
+        tu[k] += 0.25 * (uu - tu[k]); tv[k] += 0.25 * (vv - tv[k]); // smoothed, so that streaks bend rather than jump
+        tx[k] += uu * h * 40; ty[k] += vv * h * 40;
+        if (Math.random() < 0.004 || tx[k] < 1 || tx[k] > NX - 2 || ty[k] < 1 || ty[k] > NY - 2) scatter(k);
+      }
     }
 
     function render() {
       const w2 = stage.canvas.width, h2 = stage.canvas.height;
-      // draw into the small imageData then blit scaled (nearest → let CSS smooth it)
-      const warm = hexToRgb(pal.bad), cool = hexToRgb(pal.accent2 || pal.accent);
       // Grid row y = 0 is the (hot) floor, so flip vertically: image row 0 is the top of the box.
       for (let i = 0; i < NX * NY; i++) {
         const gx = i % NX, gy = (i / NX) | 0;
         const t = Math.min(1, Math.max(0, T[idx(gx, NY - 1 - gy)]));
-        const r = warm[0] * t + cool[0] * (1 - t);
-        const g = warm[1] * t + cool[1] * (1 - t);
-        const b = warm[2] * t + cool[2] * (1 - t);
-        img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
+        const k = Math.round(t * 255) * 3;
+        img.data[i * 4] = HEAT[k]; img.data[i * 4 + 1] = HEAT[k + 1]; img.data[i * 4 + 2] = HEAT[k + 2]; img.data[i * 4 + 3] = 255;
       }
       offCtx.putImageData(img, 0, 0);
       ctx2.imageSmoothingEnabled = true;
-      ctx2.clearRect(0, 0, w2, h2);
+      ctx2.imageSmoothingQuality = 'high';
       ctx2.drawImage(off, 0, 0, w2, h2);
-      // velocity glyphs
-      ctx2.strokeStyle = '#fff'; ctx2.globalAlpha = 0.3; ctx2.lineWidth = Math.max(1, w2 / NX * 0.08);
-      const step2 = 6;
+      // tracers: motes carried by the flow, drawn as short streaks along their last few positions
+      ctx2.lineCap = 'round';
+      ctx2.strokeStyle = '#fff'; ctx2.globalAlpha = 0.5; ctx2.lineWidth = Math.max(1, w2 / 900);
+      const sx = w2 / NX, sy = h2 / NY;
       ctx2.beginPath();
-      for (let y = 2; y < NY - 2; y += step2) {
-        for (let x = 2; x < NX - 2; x += step2) {
-          const i = idx(x, y);
-          const px = (x / NX) * w2, py = (1 - y / NY) * h2;
-          const scale = 12;
-          ctx2.moveTo(px, py);
-          ctx2.lineTo(px + u[i] * scale, py - v[i] * scale);
-        }
+      for (let k = 0; k < NT; k++) {
+        const x = (tx[k] + 0.5) * sx, y = h2 - (ty[k] + 0.5) * sy;
+        ctx2.moveTo(x, y);
+        ctx2.lineTo(x - tu[k] * TRAIL * sx, y + tv[k] * TRAIL * sy);
       }
       ctx2.stroke(); ctx2.globalAlpha = 1;
     }
 
-    function hexToRgb(hex: string): [number, number, number] {
-      const m = hex.match(/[\d.]+/g);
-      if (hex.startsWith('#')) {
-        const h2 = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join('') : hex.slice(1);
-        const n = parseInt(h2.slice(0, 6), 16);
-        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-      }
-      if (m && m.length >= 3) return [+m[0], +m[1], +m[2]];
-      return [255, 255, 255];
-    }
-
+    let showRa = () => {};
+    const loop = new Loop(step, () => { render(); showRa(); }, 1 / 60);
     const panel = new Panel(host);
     const rayleighish = () => s.deltaT / s.viscosity;
     const rRa = panel.readout('ΔT / ν  (Rayleigh proxy)');
     panel.slider('Temperature difference ΔT', { min: 0, max: 3, value: s.deltaT, step: 0.02 }, (v) => { s.deltaT = v; });
     panel.slider('Viscosity ν', { min: 0.02, max: 0.3, value: s.viscosity, step: 0.005 }, (v) => { s.viscosity = v; });
     panel.button('Randomise seed', () => initFields());
-    panel.playPause(() => !s.running, (p) => (s.running = !p));
+    panel.playPause(() => loop.paused, (p) => { loop.paused = p; });
 
-    const loop = new Loop(step, () => { render(); rRa.set(fmt(rayleighish(), 3) + (rayleighish() > 6 ? '  — convecting' : '  — stable, conducting')); }, 1 / 60);
+    showRa = () => rRa.set(fmt(rayleighish(), 3) + (rayleighish() > 6 ? '  — convecting' : '  — stable, conducting'));
     stage.onResize(() => loop.invalidate());
     onDestroy(() => {});
     return { setVisible: (vv) => loop.setVisible(vv), destroy: () => loop.destroy() };

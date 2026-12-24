@@ -7,6 +7,7 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
+import { PostFX } from '../lib/runtime/post';
 import { OrbitCamera } from '../lib/runtime/camera';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
 import { blackbodyRGB } from '../lib/physics/blackbody';
@@ -157,27 +158,16 @@ export default defineSim({
         { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
       ],
     });
-    const toneBGL = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: VF, buffer: { type: 'uniform' } },
-        { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
-      ],
-    });
     const additive: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
     const splat = (vs: string, fs: string) => device.createRenderPipeline({
       layout: device.createPipelineLayout({ bindGroupLayouts: [renBGL] }),
       vertex: { module: renMod, entryPoint: vs },
-      fragment: { module: renMod, entryPoint: fs, targets: [{ format: 'rgba16float', blend: additive }] },
+      fragment: { module: renMod, entryPoint: fs, targets: [{ format: PostFX.HDR, blend: additive }] },
       primitive: { topology: 'triangle-list' },
     });
     const gasPipe = splat('vsGas', 'fsGas');
     const starPipe = splat('vsStar', 'fsStar');
-    const tonePipe = device.createRenderPipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: [toneBGL] }),
-      vertex: { module: renMod, entryPoint: 'vsFull' },
-      fragment: { module: renMod, entryPoint: 'fsTone', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
-    });
+    const post = new PostFX(device, format);
 
     const paramBuf = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const renUBuf = device.createBuffer({ size: 64 + 16 * 4 + 16 * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -217,17 +207,6 @@ export default defineSim({
           { binding: 3, resource: { buffer: auxBuf } },
         ],
       });
-    }
-
-    // ---- HDR target ----
-    let hdrTex: GPUTexture | null = null, toneBG!: GPUBindGroup;
-    function makeHDR() {
-      hdrTex?.destroy();
-      hdrTex = device.createTexture({
-        size: [Math.max(1, stage.canvas.width), Math.max(1, stage.canvas.height)],
-        format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-      });
-      toneBG = device.createBindGroup({ layout: toneBGL, entries: [{ binding: 0, resource: { buffer: renUBuf } }, { binding: 4, resource: hdrTex.createView() }] });
     }
 
     // ---- state & parameters ----
@@ -335,7 +314,7 @@ export default defineSim({
     function render(_a: number, frameDt: number) {
       if (cam.update(frameDt || 1 / 60)) { /* auto-rotation */ }
       const W = stage.canvas.width, H = stage.canvas.height;
-      if (!hdrTex || hdrTex.width !== W || hdrTex.height !== H) makeHDR();
+      post.resize(W, H);
       const vp = cam.viewProj(W / H);
       ru.set(vp, 0);
       ru.set([1 / Math.tan(cam.fov / 2), W / H, H, 1.2 * stage.dpr], 16);
@@ -347,13 +326,12 @@ export default defineSim({
 
       const enc = device.createCommandEncoder();
       if (!loop.paused && frameDt > 0) encodeSteps(enc, speed);
-      const hp = enc.beginRenderPass({ colorAttachments: [{ view: hdrTex!.createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }] });
+      const hp = enc.beginRenderPass({ colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }] });
       hp.setBindGroup(0, renBG);
       hp.setPipeline(gasPipe); hp.draw(6, N);
       hp.setPipeline(starPipe); hp.draw(6, SMAX);
       hp.end();
-      const tp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
-      tp.setBindGroup(0, toneBG); tp.setPipeline(tonePipe); tp.draw(3); tp.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { bloom: 0.6, gamma: 0.8, bg, vignette: 0.25 });
       const k = ++frame % 8 === 0 ? scheduleReadback(enc) : null;
       device.queue.submit([enc.finish()]);
       if (k !== null) harvest(k, N);
@@ -394,7 +372,7 @@ export default defineSim({
     onDestroy(() => {
       bufs.forEach((b) => b.destroy());
       [paramBuf, renUBuf, ...readBuf].forEach((b) => b.destroy());
-      hdrTex?.destroy();
+      post.destroy();
     });
     return { setVisible: (v) => loop.setVisible(v), destroy: () => loop.destroy() };
   },

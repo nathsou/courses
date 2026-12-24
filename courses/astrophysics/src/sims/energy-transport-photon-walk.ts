@@ -8,9 +8,10 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
+import { PostFX } from '../lib/runtime/post';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
-import { palette, onThemeChange, cssColor } from '../lib/ui/theme';
+import { palette, onThemeChange } from '../lib/ui/theme';
 import computeSrc from './energy-transport/photonwalk.wgsl?raw';
 import renderSrc from './energy-transport/render.wgsl?raw';
 
@@ -53,7 +54,7 @@ export default defineSim({
     };
     const COUNTS = [32768, 131072, 524288];
 
-    computeSrc.length; // keep import referenced
+    const post = new PostFX(device, format);
     const computeMod = device.createShaderModule({ code: computeSrc });
     const renderMod = device.createShaderModule({ code: renderSrc });
     await checkShader(computeMod, 'photonwalk');
@@ -66,7 +67,7 @@ export default defineSim({
       fragment: {
         module: renderMod,
         entryPoint: 'fs',
-        targets: [{ format, blend: { color: { operation: 'add', srcFactor: 'one', dstFactor: 'one' }, alpha: { operation: 'add', srcFactor: 'one', dstFactor: 'one' } } }],
+        targets: [{ format: PostFX.HDR, blend: { color: { operation: 'add', srcFactor: 'one', dstFactor: 'one' }, alpha: { operation: 'add', srcFactor: 'one', dstFactor: 'one' } } }],
       },
       primitive: { topology: 'triangle-list' },
     });
@@ -248,22 +249,23 @@ export default defineSim({
       });
     }
 
-    const colA = cssColor('--series-1');
-    const colB = cssColor('--series-3');
+    // The gas glows blue-white where it is deep and hot, orange at the surface, like the Sun's own layers.
+    const surface = [1, 0.42, 0.16], deep = [0.5, 0.68, 1];
+    const paramData = new ArrayBuffer(24), paramF = new Float32Array(paramData), paramU = new Uint32Array(paramData);
+    const viewF = new Float32Array(12), viewU = new Uint32Array(viewF.buffer);
 
     function writeUniforms() {
-      device.queue.writeBuffer(paramsBuf, 0, new Float32Array([s.tau, s.albedo, 0, 0]));
-      device.queue.writeBuffer(paramsBuf, 8, new Uint32Array([(Math.random() * 4294967295) >>> 0, 6, n, 0]));
-      device.queue.writeBuffer(paramsBuf, 20, new Float32Array([tScale()]));
+      paramF[0] = s.tau; paramF[1] = s.albedo;
+      paramU[2] = (Math.random() * 4294967295) >>> 0; paramU[3] = 6; paramU[4] = n;
+      paramF[5] = tScale();
+      device.queue.writeBuffer(paramsBuf, 0, paramData);
       const aspect = stage.width / stage.height;
-      const viewF = new Float32Array(12);
-      // sprite ≈ 2.2 px half-size; brightness falls with photon count so dense clouds don't saturate
-      viewF[0] = s.tau; viewF[1] = aspect; viewF[2] = (2.2 * 2) / Math.max(1, stage.height); viewF[3] = 0;
-      viewF.set(colA, 4);
-      viewF[7] = Math.min(0.8, 45000 / n);
-      viewF.set(colB, 8);
+      // sprite ≈ 2 px half-size; brightness falls with photon count, so the picture looks the same for any n
+      viewF[0] = s.tau; viewF[1] = aspect; viewF[2] = (2 * 2) / Math.max(1, stage.height); viewU[3] = n;
+      viewF.set(surface, 4);
+      viewF[7] = Math.min(0.5, 9000 / n);
+      viewF.set(deep, 8);
       device.queue.writeBuffer(viewBuf, 0, viewF);
-      device.queue.writeBuffer(viewBuf, 12, new Uint32Array([n]));
     }
 
     function step() {
@@ -274,11 +276,6 @@ export default defineSim({
       cp.setBindGroup(0, computeBind);
       cp.dispatchWorkgroups(Math.ceil(n / 64));
       cp.end();
-      const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.02, g: 0.02, b: 0.035, a: 1 } }] });
-      rp.setPipeline(renderPipe);
-      rp.setBindGroup(0, renderBind);
-      rp.draw(6, n);
-      rp.end();
       device.queue.submit([enc.finish()]);
       frame++;
       if (frame % 6 === 0) readBack();
@@ -286,8 +283,20 @@ export default defineSim({
       if (frame % 4 === 0) drawPlots();
     }
 
-    const loop = new Loop(step, () => {}, 1 / 60);
-    stage.onResize(() => loop.invalidate());
+    function render() {
+      const enc = device.createCommandEncoder();
+      const rp = enc.beginRenderPass({ colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+      rp.setPipeline(renderPipe);
+      rp.setBindGroup(0, renderBind);
+      rp.draw(6, n);
+      rp.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { exposure: 1.2, bloom: 0.7, gamma: 0.8, bg: [0.02, 0.02, 0.035] });
+      device.queue.submit([enc.finish()]);
+    }
+
+    const loop = new Loop(step, render, 1 / 60);
+    loop.maxSteps = 3;
+    stage.onResize(() => { post.resize(stage.canvas.width, stage.canvas.height); loop.invalidate(); });
     // Size each plot canvas's backing store to its CSS box × devicePixelRatio.
     const fit = (c: HTMLCanvasElement, p: Plot) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -314,6 +323,7 @@ export default defineSim({
     onDestroy(() => {
       clearTimeout(relaunch);
       roTime.disconnect(); roMu.disconnect();
+      post.destroy();
       photonBuf?.destroy();
       paramsBuf.destroy(); viewBuf.destroy(); muHistBuf.destroy(); tHistBuf.destroy(); counterBuf.destroy();
       readMuBuf.destroy(); readTBuf.destroy(); readCountBuf.destroy();

@@ -2,10 +2,10 @@
 // Draggable star temperature/radius, orbital distance and albedo, with Earth/Venus/Mars presets
 // and a caveat readout about the greenhouse effect.
 
+import { drawStar } from '../lib/ui/astro';
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { palette, onThemeChange } from '../lib/ui/theme';
-import { blackbodyRGB } from '../lib/physics/blackbody';
 import { Rsun, AU } from '../lib/physics/constants';
 
 interface PlanetPreset { name: string; aAU: number; albedo: number; Tsurf: number; greenhouse: string }
@@ -53,14 +53,7 @@ export default defineSim({
       const sky = { faint: 'rgba(200,210,235,0.5)', rule: 'rgba(200,210,235,0.5)', muted: 'rgba(220,226,240,0.75)', fg: '#eef0f6' };
       const cy = H / 2;
       const starX = W * 0.12, starR = 20 + 6 * Rstar;
-      const [r, g, b] = blackbodyRGB(Tstar);
-      const rgb = `${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0}`;
-      const glow = ctx.createRadialGradient(starX, cy, 0, starX, cy, starR * 2.5);
-      glow.addColorStop(0, `rgba(${rgb},0.5)`); glow.addColorStop(1, `rgba(${rgb},0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(starX, cy, starR * 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgb(${rgb})`;
-      ctx.beginPath(); ctx.arc(starX, cy, starR, 0, Math.PI * 2); ctx.fill();
+      drawStar(ctx, starX, cy, starR, Tstar, { glow: 2.4 });
 
       // orbital distance on a log axis (0.05–5 AU, matching the slider), with the real planets marked
       const x0 = starX + starR * 2.6, x1 = W - 40;

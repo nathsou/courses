@@ -4,8 +4,7 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
-import { palette, onThemeChange } from '../lib/ui/theme';
-import { blackbodyCSS } from '../lib/physics/blackbody';
+import { SPACE, drawBackdrop, drawNebula, drawStar } from '../lib/ui/astro';
 
 const PC = 3.0857e18; // cm
 
@@ -22,8 +21,7 @@ const alphaB = 2.6e-13; // case-B recombination coefficient, cm^3/s, ~10^4 K
 
 export default defineSim({
   mount({ host }) {
-    let pal = palette();
-    onThemeChange(() => { pal = palette(); loop.invalidate(); });
+    const pal = SPACE; // a view of space: the same in both themes
 
     const narrow = host.getBoundingClientRect().width < 560; // phones: stack the panels / taller plots
     const stage = createStage(host, { aspect: narrow ? 1 : 16 / 9 });
@@ -41,27 +39,18 @@ export default defineSim({
     function render() {
       const { width: W, height: H, dpr } = stage;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = pal.bg || '#05060a';
-      ctx.fillRect(0, 0, W, H);
+      drawBackdrop(ctx, W, H, 1.4);
       const R = R_S_pc();
       const cx = W * 0.38, cy = H * 0.55;
       const scale = Math.min(W, H) * 0.38 / Math.max(R, 0.05);
 
       // ionised sphere: glow, sharp-ish edge (ionisation front)
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * scale);
-      g.addColorStop(0, 'rgba(140,190,255,0.55)');
-      g.addColorStop(0.85, 'rgba(120,170,255,0.28)');
-      g.addColorStop(1, 'rgba(120,170,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(cx, cy, R * scale, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(190,220,255,0.9)';
-      ctx.lineWidth = 1.5;
+      drawNebula(ctx, cx, cy, R * scale);
+      ctx.strokeStyle = 'rgba(255,170,170,0.55)';
+      ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, R * scale, 0, Math.PI * 2); ctx.stroke();
 
-      // the star
-      ctx.fillStyle = blackbodyCSS(star.T);
-      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+      drawStar(ctx, cx, cy, 3.5, star.T, { glow: 6 }); // the star (not to scale)
 
       // scale bar
       const barPc = R > 5 ? Math.round(R / 2) : Math.round(R * 10) / 10 || 0.1;

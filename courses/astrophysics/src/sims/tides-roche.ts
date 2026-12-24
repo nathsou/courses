@@ -181,7 +181,7 @@ export default defineSim({
     const applySpeed = () => { loop.timeScale = s.speed * Math.min(Tperi / 10, 1.6); };
 
     // Wide enough to keep most of the debris of a disruption in view.
-    const viewHalfOf = () => Math.max(1.22 * (r0 + Rm0), 1.9 * dRoche);
+    const viewHalfOf = () => Math.max(1.22 * (r0 + Rm0), 1.6 * dRoche);
 
     const loop = new Loop(step, render, 1 / 120);
     loop.maxSteps = 60;

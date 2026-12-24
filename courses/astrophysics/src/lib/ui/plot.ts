@@ -74,8 +74,12 @@ export class Plot {
   dy(py: number) { return this.denorm(this.o.y, 1 - (py - this.m.t) / this.ph); }
 
   /** Clear, draw axes, run `body` clipped to the plot area. */
+  /** Extents of the vline labels drawn so far in this frame. */
+  private vlabels: { x0: number; x1: number; row: number }[] = [];
+
   draw(body: () => void) {
     const { ctx, dpr } = this;
+    this.vlabels.length = 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     this.axes();
@@ -255,7 +259,15 @@ export class Plot {
     ctx.moveTo(X, this.m.t);
     ctx.lineTo(X, this.m.t + this.ph);
     this.stroke({ width: 1, dash: [3, 3], color: this.pal.muted, ...o });
-    if (o.label) this.text(o.label, X + 4, this.m.t + 4, { align: 'left', baseline: 'top', color: o.color });
+    if (!o.label) return;
+    // Labels of neighbouring lines would collide: drop to the next row, and flip to the left near the edge.
+    ctx.font = '11px JetBrains Mono, ui-monospace, monospace';
+    const w = ctx.measureText(o.label).width + 8;
+    const x0 = X + w > this.m.l + this.pw && X - w > this.m.l ? X - w : X;
+    let row = 0;
+    while (this.vlabels.some((l) => l.row === row && x0 < l.x1 && l.x0 < x0 + w)) row++;
+    this.vlabels.push({ x0, x1: x0 + w, row });
+    this.text(o.label, x0 + 4, this.m.t + 4 + 14 * row, { align: 'left', baseline: 'top', color: o.color });
   }
 
   hline(y: number, o: StrokeOpts & { label?: string } = {}) {

@@ -1,5 +1,5 @@
-// Particle rendering for structure-pm: camera-facing Gaussian sprites, additive into an HDR target,
-// then a tonemapping pass to the canvas.
+// Particle rendering for structure-pm: camera-facing Gaussian sprites, additive into the shared HDR target
+// (src/lib/runtime/post.ts adds bloom and tonemaps).
 
 struct R {
   vp: mat4x4f,
@@ -26,7 +26,8 @@ fn densityColour(d: f32) -> vec3f {
   let c1 = vec3f(0.95, 0.42, 0.12);
   let c2 = vec3f(1.00, 0.93, 0.80);
   let c = select(mix(c1, c2, (t - 0.5) * 2.0), mix(c0, c1, t * 2.0), t < 0.5);
-  return c * (0.25 + 1.5 * t);
+  // matter at the mean density is everywhere along the line of sight: kept dim, so that the web stands out in front of it
+  return c * (0.05 + 0.6 * t * t + 2.2 * t * t * t);
 }
 
 fn velocityColour(v: f32) -> vec3f {
@@ -60,7 +61,9 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VO {
   var o: VO;
   o.p = clip;
   o.uv = corner;
-  o.col = col * U.proj.w;
+  // depth: the far side of the box is dimmer than the near one (the camera looks at the centre, at distance misc2.z)
+  let near = clamp(0.5 + 0.35 * (U.misc2.z - clip.w), 0.0, 1.0);
+  o.col = col * U.proj.w * mix(0.35, 1.3, near);
   return o;
 }
 
@@ -87,19 +90,3 @@ fn vsBox(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {
 }
 @fragment
 fn fsBox() -> @location(0) vec4f { return vec4f(0.05, 0.07, 0.10, 0.0); }
-
-// ---- tonemap ----
-@group(0) @binding(0) var hdr: texture_2d<f32>;
-
-@vertex
-fn vsFull(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {
-  let p = vec2f(f32((vi << 1u) & 2u), f32(vi & 2u)) * 2.0 - 1.0;
-  return vec4f(p, 0.0, 1.0);
-}
-@fragment
-fn fsTone(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let c = textureLoad(hdr, vec2i(fc.xy), 0).rgb;
-  let bg = vec3f(0.012, 0.014, 0.024);
-  let m = 1.0 - exp(-c);
-  return vec4f(bg + m * (1.0 - bg), 1.0);
-}
