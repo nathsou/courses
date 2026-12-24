@@ -2,6 +2,9 @@
   Building the CMOS inverter, step by step, in cross-section: a cut through the pMOS on the left beside a cut
   through the nMOS on the right. Each lithography step shows its mask, taken from the layout of chapter 12; light
   passes through the clear parts. Vertical sizes are exaggerated and not to scale.
+
+  The cut is drawn as the front of a block seen from above and to the right. The layers form a height field, so painting
+  the columns from left to right (top, then the step down to the next column), and the cut itself last, hides what it should.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -28,12 +31,17 @@
   const w = $derived(states[step]!);
   const PX = 9;
   const L = 24;
-  const W = L * 2 + WIDTH * PX;
+  /** How far the block runs back, on screen: to the right and up. */
+  const DX = 84;
+  const DY = 40;
+  /** The mask is seen at a flatter angle: it is only a hint. */
+  const MY = 22;
+  const W = L * 2 + WIDTH * PX + DX;
   const YS = 3;
   const BOTTOM = -44;
   const TOP = 50;
-  const H = (TOP - BOTTOM) * YS;
-  const yy = (v: number) => (TOP - v) * YS;
+  const H = (TOP - BOTTOM) * YS + DY;
+  const yy = (v: number) => DY + (TOP - v) * YS;
 
   interface Seg {
     key: string;
@@ -73,6 +81,29 @@
     return out;
   });
   const xpx = (col: number) => L + (col / COLS_PER_LAMBDA) * PX;
+  /** The tops of the columns and the vertical steps between them, in painting order. */
+  const relief = $derived.by(() => {
+    const out: { key: string; face: 'top' | 'side'; d: string }[] = [];
+    const cols = w.cols.map(segments);
+    const top = (i: number) => (i < cols.length ? cols[i]![cols[i]!.length - 1]! : null);
+    const height = (i: number) => top(i)?.y1 ?? BOTTOM;
+    for (let i = 0; i < cols.length; ) {
+      const t = top(i)!;
+      let j = i + 1;
+      while (j < cols.length && top(j)!.key === t.key && Math.abs(height(j) - t.y1) < 1e-3) j++;
+      const x0 = xpx(i);
+      const x1 = xpx(j) + 0.4;
+      const y = yy(t.y1);
+      out.push({ key: t.key, face: 'top', d: `M${x0},${y} L${x1},${y} l${DX},${-DY} L${x0 + DX},${y - DY} z` });
+      const floor = height(j);
+      for (const g of cols[j - 1]!) {
+        const lo = Math.max(floor, g.y0);
+        if (g.y1 - lo > 1e-3) out.push({ key: g.key, face: 'side', d: `M${xpx(j)},${yy(lo)} L${xpx(j)},${yy(g.y1)} l${DX},${-DY} L${xpx(j) + DX},${yy(lo) - DY} z` });
+      }
+      i = j;
+    }
+    return out;
+  });
   const maskClear = $derived.by(() => {
     if (!s.mask) return [] as [number, number][];
     const ivs = [...s.mask.clear].sort((a, b) => a[0] - b[0]);
@@ -112,18 +143,24 @@
   <p class="step ui"><span class="n">Step {step} of {last}</span> <strong>{s.title}</strong></p>
   <p class="text">{s.text}</p>
   <div class="scroll">
-    <svg viewBox="0 {s.mask ? -58 : 0} {W} {H + (s.mask ? 58 : 0) + 4}" class="xs" role="img" aria-label="Cross-section after step {step}: {s.title}">
+    <svg viewBox="0 {s.mask ? -80 : 0} {W} {H + (s.mask ? 80 : 0) + 4}" class="xs" role="img" aria-label="Cross-section after step {step}: {s.title}">
       {#if s.mask}
+        <path d="M{L},-40 l{DX},{-MY} h{WIDTH * PX} l{-DX},{MY} z" class="chrome top" />
+        <path d="M{L + WIDTH * PX},-40 l{DX},{-MY} v10 l{-DX},{MY} z" class="chrome" />
         <rect x={L} y="-40" width={WIDTH * PX} height="10" class="chrome" />
         {#each maskClear as [a, b], i (i)}
+          <path d="M{L + a * PX},-40 l{DX},{-MY} h{(b - a) * PX} l{-DX},{MY} z" class="glass top" />
           <rect x={L + a * PX} y="-40" width={(b - a) * PX} height="10" class="glass" />
           {#each Array.from({ length: Math.max(1, Math.floor(((b - a) * PX) / 22)) }) as _, k (k)}
             {@const x = L + a * PX + ((k + 0.5) * (b - a) * PX) / Math.max(1, Math.floor(((b - a) * PX) / 22))}
             <path d="M{x},-28 L{x},-8 M{x - 3},-13 L{x},-8 L{x + 3},-13" class="ray" />
           {/each}
         {/each}
-        <text x={L} y="-43" class="lab">mask “{s.mask.name}”, from the layout’s {s.mask.layer} layer</text>
+        <text x={L} y="-67" class="lab">mask “{s.mask.name}”, from the layout’s {s.mask.layer} layer</text>
       {/if}
+      {#each relief as f, i (i)}
+        <path d={f.d} class="m {f.face} {f.key}" />
+      {/each}
       {#each rects as r, i (i)}
         <rect x={xpx(r.x0)} y={yy(r.y1)} width={xpx(r.x1) - xpx(r.x0) + 0.4} height={Math.max(0.5, (r.y1 - r.y0) * YS)} class="m {r.key}" />
       {/each}
@@ -131,6 +168,7 @@
       <text x={L + 48 * PX} y={H - 6} class="lab c">nMOS</text>
     </svg>
   </div>
+  <p class="note ui">The cut is the front of the block. Every layer is drawn running straight back, as the gate does; the contacts are really square plugs.</p>
   <ul class="legend ui">
     {#each LEGEND as [k, name] (k)}<li><i class="sw m {k}"></i>{name}</li>{/each}
   </ul>
@@ -157,6 +195,10 @@
   .b:disabled {
     opacity: 0.45;
     cursor: default;
+  }
+  .sel {
+    max-width: 100%;
+    min-width: 0;
   }
   .sel select {
     font: inherit;
@@ -195,10 +237,30 @@
     font-family: var(--font-ui);
   }
   .chrome {
-    fill: var(--ink);
+    fill: #2b2e36;
+  }
+  .chrome.top {
+    fill: #474b56;
   }
   .glass {
     fill: var(--m-oxide);
+  }
+  .glass.top {
+    fill: color-mix(in oklab, var(--m-oxide), white 25%);
+  }
+  .m {
+    fill: var(--c);
+  }
+  .m.top {
+    fill: color-mix(in oklab, var(--c), white 26%);
+  }
+  .m.side {
+    fill: color-mix(in oklab, var(--c), black 24%);
+  }
+  .note {
+    margin: 0.4rem 0 0;
+    font-size: 0.76rem;
+    color: var(--ink-3);
   }
   .ray {
     fill: none;
@@ -206,39 +268,39 @@
     stroke-width: 1.6;
   }
   .m.si-p {
-    fill: var(--m-p);
+    --c: var(--m-p);
   }
   .m.si-n {
-    fill: var(--m-n);
+    --c: var(--m-n);
   }
   .m.si-nplus {
-    fill: var(--m-nplus);
+    --c: var(--m-nplus);
   }
   .m.si-pplus {
-    fill: var(--m-pplus);
+    --c: var(--m-pplus);
   }
   .m.oxide {
-    fill: var(--m-oxide);
+    --c: var(--m-oxide);
     stroke: var(--m-oxide-edge);
     stroke-width: 0.3;
   }
   .m.nitride {
-    fill: var(--m-nitride);
+    --c: var(--m-nitride);
   }
   .m.poly {
-    fill: var(--m-poly);
+    --c: var(--m-poly);
   }
   .m.resist {
-    fill: var(--m-resist);
+    --c: var(--m-resist);
   }
   .m.resist-x {
-    fill: var(--m-resist-exposed);
+    --c: var(--m-resist-exposed);
   }
   .m.tungsten {
-    fill: var(--m-tungsten);
+    --c: var(--m-tungsten);
   }
   .m.copper {
-    fill: var(--m-metal);
+    --c: var(--m-metal);
   }
   .lab {
     font-size: 11px;
@@ -268,35 +330,7 @@
     border-radius: 2px;
     background: var(--c);
   }
-  .sw.si-p {
-    background: var(--m-p);
-  }
-  .sw.si-n {
-    background: var(--m-n);
-  }
-  .sw.si-nplus {
-    background: var(--m-nplus);
-  }
-  .sw.si-pplus {
-    background: var(--m-pplus);
-  }
   .sw.oxide {
-    background: var(--m-oxide);
     border: 1px solid var(--m-oxide-edge);
-  }
-  .sw.nitride {
-    background: var(--m-nitride);
-  }
-  .sw.poly {
-    background: var(--m-poly);
-  }
-  .sw.resist {
-    background: var(--m-resist);
-  }
-  .sw.tungsten {
-    background: var(--m-tungsten);
-  }
-  .sw.copper {
-    background: var(--m-metal);
   }
 </style>
