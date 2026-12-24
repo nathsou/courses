@@ -1,6 +1,6 @@
 <!--
   The Mexican hat (Chapter 26): V(φ) = −μ²|φ|² + λ|φ|⁴ over the complex plane of φ, drawn as an orthographic surface
-  (Canvas 2D; orbit with the mouse or the arrow keys). A damped ball rolls on it: the symmetric point at the top is
+  (`hatGL.ts`, with a Canvas 2D fallback; orbit with the mouse or the arrow keys). A damped ball rolls on it: the symmetric point at the top is
   unstable, and the ball settles somewhere on the circle of minima |φ| = v/√2. Kick it radially (it oscillates: the massive
   Higgs mode, m_H² = 2λv²) or round the brim (no restoring force: the massless Goldstone mode). Flip the sign of μ² and the
   hat becomes a bowl.
@@ -19,6 +19,7 @@
   import { HatBall, hatU, lambdaFromMass, M_HIGGS_GEV, V_EW_GEV } from '$lib/hep/fields';
   import { fitCanvas, fmt, mix, parseRGB, prefersReducedMotion, readPalette, watchTheme, watchVisible, type RGB } from './canvas';
   import { polarMesh, project, shade } from './view3d';
+  import { HatGL } from './hatGL';
 
   let { n, caption, title = 'The Mexican hat: a ball, a symmetry and a choice' }: { n?: string | number; caption?: string; title?: string } = $props();
 
@@ -106,10 +107,11 @@
     }
   }
 
-  // The surface is expensive to paint (about 1000 cells), so it is painted once into an offscreen canvas and only repainted when
+  // The surface is the expensive part, so it is painted once into an offscreen canvas and only repainted when
   // the view, μ² or the colours change. Each frame then copies it and draws the ball and its trail on top.
   let surf: HTMLCanvasElement | null = null;
   let surfKey = '';
+  let hat: HatGL | null = null;
   let palVersion = 0;
   let view = { sc: 1, ox: 0, oy: 0 };
   const proj = (x: number, y: number, z: number) => {
@@ -135,12 +137,22 @@
       }
     const sc = Math.min((width - 24) / (maxX - minX), (H - 40) / (maxY - minY));
     view = { sc, ox: width / 2 - ((minX + maxX) / 2) * sc, oy: H / 2 + ((minY + maxY) / 2) * sc + 6 };
-    const light = { x: -0.4, y: -0.5, z: 1 };
     let zLo = Infinity, zHi = -Infinity;
     for (const q of quads) {
       zLo = Math.min(zLo, q.zMean);
       zHi = Math.max(zHi, q.zMean);
     }
+    if (hat) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const col = { low: mix(pal.track, [20, 30, 60], 0.35), top: mix(pal.track, [255, 255, 255], 0.55), bg: pal.bg, rim: pal.high };
+      ctx.drawImage(hat.render(width, H, dpr, { az, el, ...view }, s, H_SCALE, R_MAX, [zLo, zHi], col), 0, 0, width, H);
+    } else paintMesh(ctx, quads, zLo, zHi);
+    labels(ctx);
+  }
+
+  /** Without WebGL: the mesh's cells, painted from back to front. */
+  function paintMesh(ctx: CanvasRenderingContext2D, quads: typeof meshCache, zLo: number, zHi: number) {
+    const light = { x: -0.4, y: -0.5, z: 1 };
     const order = quads
       .map((q) => ({ q, depth: q.pts.reduce((a, p) => a + project(p, az, el).depth, 0) / 4 }))
       .sort((a, b) => a.depth - b.depth);
@@ -173,7 +185,9 @@
       ctx.lineWidth = 3;
       ctx.stroke();
     }
-    // axes key
+  }
+
+  function labels(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = pal.mute;
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillText(s > 0 ? 'V(φ) = −μ²|φ|² + λ|φ|⁴   (μ² > 0: a hat)' : 'V(φ) = −μ²|φ|² + λ|φ|⁴   (μ² < 0: a bowl)', 8, 14);
@@ -220,9 +234,14 @@
     ctx.strokeStyle = css(pal.high, 0.85);
     ctx.lineWidth = 1.6;
     ctx.stroke();
+    const foot = proj(ball.re, ball.im, hfun(Math.min(R_MAX, ball.radius)));
     const bp = proj(ball.re, ball.im, hfun(Math.min(R_MAX, ball.radius)) + 0.07);
-    const rr = 7;
-    const g = ctx.createRadialGradient(bp.x - 2, bp.y - 2, 1, bp.x, bp.y, rr);
+    const rr = Math.max(7, 0.075 * view.sc);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(foot.x + 2, foot.y + 1, rr * 1.05, rr * (0.35 + 0.6 * Math.sin(el)), 0, 0, 6.3);
+    ctx.fill();
+    const g = ctx.createRadialGradient(bp.x - 0.35 * rr, bp.y - 0.4 * rr, 1, bp.x, bp.y, rr);
     g.addColorStop(0, 'rgba(255,255,255,0.95)');
     g.addColorStop(0.35, pal.s7);
     g.addColorStop(1, pal.fg);
@@ -264,6 +283,11 @@
   onMount(() => {
     reduced = prefersReducedMotion();
     if (reduced) playing = false;
+    try {
+      hat = new HatGL();
+    } catch {
+      hat = null;
+    }
     readColours();
     const off = watchTheme(() => {
       readColours();
@@ -277,6 +301,7 @@
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      hat?.destroy();
       off();
       offVis();
     };
