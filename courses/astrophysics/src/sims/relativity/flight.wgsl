@@ -118,10 +118,6 @@ fn vsFull(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {
   return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
 }
 
-fn srgb(x: vec3f) -> vec3f {
-  return select(1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055, 12.92 * x, x <= vec3f(0.0031308));
-}
-
 @fragment
 fn fsComposite(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   var c = min(textureLoad(hdr, vec2i(fc.xy), 0).rgb, vec3f(6.0e4));
@@ -150,6 +146,5 @@ fn fsComposite(@builtin(position) fc: vec4f) -> @location(0) vec4f {
     c += bandColor(T) * (s * s * s * s * u.kin.w * u.kin.z);
   }
 
-  c = 1.0 - exp(-c);
-  return vec4f(srgb(c), 1.0);
+  return vec4f(c, 1.0); // tonemapped by the shared post pass
 }

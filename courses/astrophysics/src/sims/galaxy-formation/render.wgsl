@@ -1,4 +1,4 @@
-// Additive billboard rendering into an HDR target, then a tonemap pass to the canvas.
+// Additive billboard rendering into the shared HDR target (src/lib/runtime/post.ts).
 
 struct Particle { pos: vec4f, vel: vec4f, aux: vec4f };
 struct U {
@@ -66,22 +66,4 @@ fn fs(i: VO) -> @location(0) vec4f {
   if (r2 > 1.0) { discard; }
   let g = exp(-4.0 * r2) - 0.018;
   return vec4f(i.col * g, 1.0);
-}
-
-// ---- tonemap ---------------------------------------------------------------------------
-@group(0) @binding(0) var hdr: texture_2d<f32>;
-@group(0) @binding(1) var<uniform> tm: vec4f;   // x = exposure, yzw = background (linear)
-
-@vertex
-fn vsFull(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
-  let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return vec4f(q * 2.0 - 1.0, 0.0, 1.0);
-}
-
-@fragment
-fn fsTone(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let c = textureLoad(hdr, vec2i(fc.xy), 0).rgb;
-  let m = 1.0 - exp(-c * tm.x);                  // soft saturation
-  let o = tm.yzw + (1.0 - tm.yzw) * m;
-  return vec4f(pow(o, vec3f(1.0 / 2.2)), 1.0);   // canvas format is non-sRGB
 }

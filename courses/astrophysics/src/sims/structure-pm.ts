@@ -6,6 +6,7 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
+import { PostFX } from '../lib/runtime/post';
 import { OrbitCamera } from '../lib/runtime/camera';
 import { Panel, fmt } from '../lib/ui/controls';
 import { PLANCK, E, growth, normalise, wdmAlpha } from './structure/cosmo';
@@ -87,7 +88,8 @@ export default defineSim({
 
     const rModule = checkShader(device, renderSrc, 'structure-render');
     const additive: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } };
-    const HDR: GPUTextureFormat = 'rgba16float';
+    const HDR = PostFX.HDR;
+    const post = new PostFX(device, format);
     const ptsPipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module: rModule, entryPoint: 'vs' },
@@ -99,12 +101,6 @@ export default defineSim({
       vertex: { module: rModule, entryPoint: 'vsBox' },
       fragment: { module: rModule, entryPoint: 'fsBox', targets: [{ format: HDR, blend: additive }] },
       primitive: { topology: 'line-list' },
-    });
-    const tonePipe = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: rModule, entryPoint: 'vsFull' },
-      fragment: { module: rModule, entryPoint: 'fsTone', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
     });
 
     // ---------- buffers (per quality) ----------
@@ -236,15 +232,6 @@ export default defineSim({
 
     // ---------- rendering ----------
     const cam = new OrbitCamera(stage.canvas, { distance: 4.3, pitch: 0.42, yaw: 0.7, autoRotate: 0.06, minDistance: 0.4, maxDistance: 8 });
-    let hdr: GPUTexture | null = null, toneBG: GPUBindGroup | null = null;
-    function ensureHDR() {
-      const w = stage.canvas.width, h = stage.canvas.height;
-      if (hdr && hdr.width === w && hdr.height === h) return;
-      hdr?.destroy();
-      hdr = device.createTexture({ size: [w, h], format: HDR, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-      toneBG = device.createBindGroup({ layout: tonePipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: hdr.createView() }] });
-    }
-
     const label = document.createElement('div');
     label.style.cssText = 'position:absolute;left:12px;top:10px;font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dfe6f5;text-shadow:0 1px 3px #000;background:rgba(4,5,10,.72);padding:3px 7px;border-radius:3px';
     stage.overlay.append(label);
@@ -253,7 +240,7 @@ export default defineSim({
     function render(_alpha: number, frameDt: number) {
       if (!res) return;
       cam.update(frameDt || 1 / 60);
-      ensureHDR();
+      post.resize(stage.canvas.width, stage.canvas.height);
       const aspect = stage.canvas.width / stage.canvas.height;
       const vp = cam.viewProj(aspect);
       const proj = cam.projMatrix(aspect);
@@ -263,17 +250,17 @@ export default defineSim({
       rArr[18] = (2 / ng) * 0.85;
       rArr[19] = 0.16 * (64 / ng) ** 1.5 * Math.min(1.4, 3.3 / cam.distance);
       rArr[20] = ng; rArr[21] = colourMode; rArr[22] = aNow; rArr[23] = BOX / ng;
-      rArr[24] = MSCALE; rArr[25] = 2 / ng;
+      rArr[24] = MSCALE; rArr[25] = 2 / ng; rArr[26] = cam.distance;
       device.queue.writeBuffer(renderBuf, 0, rArr);
 
       const enc = device.createCommandEncoder();
-      const rp = enc.beginRenderPass({ colorAttachments: [{ view: hdr!.createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }] });
+      const rp = enc.beginRenderPass({ colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }] });
       rp.setPipeline(boxPipe); rp.setBindGroup(0, res.box); rp.draw(24);
       rp.setPipeline(ptsPipe); rp.setBindGroup(0, res.pts); rp.draw(4, res.n);
       rp.end();
-      const tp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
-      tp.setPipeline(tonePipe); tp.setBindGroup(0, toneBG!); tp.draw(3);
-      tp.end();
+      // The matter is spread evenly at first and ends up in a few bright nodes: the exposure follows the growth of the contrast.
+      const exposure = Math.min(3, 0.55 * Dn(aNow) ** -0.6);
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { exposure, bloom: 0.5, gamma: 1, bg: [0.012, 0.014, 0.024], vignette: 0.3 });
       device.queue.submit([enc.finish()]);
 
       const z = 1 / aNow - 1;
@@ -325,7 +312,7 @@ export default defineSim({
     onDestroy(() => {
       loop.destroy();
       free();
-      hdr?.destroy();
+      post.destroy();
       paramBuf.destroy();
       renderBuf.destroy();
     });

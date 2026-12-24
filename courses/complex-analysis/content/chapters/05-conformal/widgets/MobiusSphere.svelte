@@ -6,10 +6,10 @@
   import Widget from '$lib/components/ui/Widget.svelte';
   import View3D from '$lib/three/View3D.svelte';
   import PhasePortrait from '$lib/plane/PhasePortrait.svelte';
-  import { gridMesh, type Scene } from '$lib/three/gl3d';
-  import { colourOf } from '$lib/plane/colour';
+  import { ballMesh, type Scene, type V3 } from '$lib/three/gl3d';
+  import { paintedSphere } from '$lib/three/paint';
   import { colour } from '$lib/state/colour.svelte';
-  import { fromSphere, fmt } from '$lib/complex/complex';
+  import { fmt } from '$lib/complex/complex';
   import { inverse } from '$lib/complex/mobius';
   import { applyRot, mobiusOfRotation, mulRot, rotation, transpose } from '$lib/three/sphere';
 
@@ -21,19 +21,18 @@
   const Minv = $derived(inverse(M));
   const params = $derived({ a: Minv[0], b: Minv[1], c: Minv[2], d: Minv[3] });
   const version = $derived(`${ax}|${ay}|${az}|${colour.scheme}`);
+  // Where the old 0, ∞, ±1 and ±i have gone.
+  const marks: [string, V3][] = [['∞', [0, 0, 1]], ['0', [0, 0, -1]], ['1', [1, 0, 0]], ['i', [0, 1, 0]], ['−1', [-1, 0, 0]], ['−i', [0, -1, 0]]];
+  const labels = $derived(
+    marks.map(([text, q]) => {
+      const p = applyRot(R, q);
+      return { text, p: p.map((x) => 1.16 * x) as V3, sphere: true };
+    }),
+  );
   function build(scene: Scene) {
-    const Rt = transpose(R);
-    scene.addMesh(
-      gridMesh(160, 100, (u, v) => {
-        const th = 2 * Math.PI * u;
-        const ph = Math.PI * v;
-        const p: [number, number, number] = [Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th), -Math.cos(ph)];
-        const z = fromSphere(applyRot(Rt, p));
-        return { p, c: colourOf(Number.isFinite(z.re) ? z : { re: 1e7, im: 0 }, colour.scheme, true) };
-      }),
-    );
-    const eq = Array.from({ length: 129 }, (_, k) => [1.003 * Math.cos((2 * Math.PI * k) / 128), 1.003 * Math.sin((2 * Math.PI * k) / 128), 0] as [number, number, number]);
-    scene.addLine(eq, [0.1, 0.1, 0.1]);
+    paintedSphere(scene, { source: 'vec2 f(vec2 z) { return z; }', scheme: colour.scheme, enhanced: true }, (z) => z, transpose(R));
+    for (const [, q] of marks) scene.addMesh(ballMesh(applyRot(R, q), 0.03, [0.97, 0.97, 0.97]));
+    scene.addTube(Array.from({ length: 161 }, (_, k) => [1.002 * Math.cos((2 * Math.PI * k) / 160), 1.002 * Math.sin((2 * Math.PI * k) / 160), 0] as V3), [0.1, 0.1, 0.12], 0.009);
   }
   // Normalise for display: divide by the coefficient of largest size.
   const shown = $derived.by(() => {
@@ -44,14 +43,14 @@
   });
 </script>
 
-<Widget title="Turning the sphere" subtitle="Turn the sphere with the sliders. The pattern on it is the phase portrait of z. On the right, the same pattern as seen in the plane." onreset={() => { ax = 0; ay = 0; az = 0; }}>
+<Widget title="Turning the sphere" subtitle="Turn the sphere with the sliders. The pattern on it is the phase portrait of z. The labels ride along; the dark circle stays at the equator. On the right, the same pattern as seen in the plane." onreset={() => { ax = 0; ay = 0; az = 0; }}>
   {#snippet controls()}
     <label class="rng ui">about x <input type="range" min={-Math.PI} max={Math.PI} step="0.01" bind:value={ax} /></label>
     <label class="rng ui">about y <input type="range" min={-Math.PI} max={Math.PI} step="0.01" bind:value={ay} /></label>
     <label class="rng ui">about the vertical <input type="range" min={-Math.PI} max={Math.PI} step="0.01" bind:value={az} /></label>
   {/snippet}
   <div class="panes">
-    <View3D {build} {version} aspect={1} pitch={0.3} dist={3.8} label="The Riemann sphere carrying a pattern, rotated" />
+    <View3D {build} {version} {labels} aspect={1} pitch={0.3} yaw={-1.05} dist={3.8} label="The Riemann sphere carrying a pattern, rotated" />
     <PhasePortrait expr="(a z + b)/(c z + d)" {params} view={{ x: 0, y: 0, w: 2.5 }} aspect={1} label="The rotated pattern seen in the plane" readout={false} />
   </div>
   <p class="read ui">The plane picture is the old pattern moved by w = (az + b)/(cz + d) with (a, b, c, d) ≈ ({shown.join(', ')}).</p>

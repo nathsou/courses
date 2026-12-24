@@ -7,6 +7,7 @@
   import Widget from '$lib/components/ui/Widget.svelte';
   import { theme } from '$lib/state/theme.svelte';
   import { setupCanvas } from '$lib/charts/colors';
+  import { phaseColour } from '$lib/charts/phase';
 
   type P = { x: number; y: number };
   const init = () => ({
@@ -36,12 +37,6 @@
     const d = a * a + b * b;
     return [(re * a + im * b) / d, (im * a - re * b) / d];
   }
-  function hsl(h: number, s: number, l: number): [number, number, number] {
-    const k = (n: number) => (n + h * 12) % 12;
-    const a = s * Math.min(l, 1 - l);
-    const g = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-    return [255 * g(0), 255 * g(8), 255 * g(4)];
-  }
 
   const winding = $derived.by(() => {
     const n = 720;
@@ -68,7 +63,7 @@
     void [st.zeros.map((z) => z.x + z.y), st.pole.x, st.pole.y, size, theme.resolved];
     if (!canvas || size < 20) return;
     const ctx = setupCanvas(canvas, size, size);
-    const cell = 3;
+    const cell = 1.5;
     const n = Math.ceil(size / cell);
     const img = ctx.createImageData(n, n);
     for (let j = 0; j < n; j++) {
@@ -76,9 +71,9 @@
         const p = fromPx((i + 0.5) * cell, (j + 0.5) * cell);
         const [re, im] = f(p.x, p.y);
         const m = Math.hypot(re, im);
-        const h = (Math.atan2(im, re) / (2 * Math.PI) + 1) % 1;
-        const l = 0.12 + 0.76 * (2 / Math.PI) * Math.atan(Math.pow(m, 0.4));
-        const [r, g, b] = hsl(h, 0.8, l);
+        const band = Math.log2(m + 1e-300);
+        const l = 0.12 + 0.82 * (2 / Math.PI) * Math.atan(Math.pow(m, 0.4)) + 0.06 * (band - Math.floor(band) - 0.5);
+        const [r, g, b] = phaseColour(Math.atan2(im, re), l);
         const k = 4 * (j * n + i);
         img.data[k] = r;
         img.data[k + 1] = g;

@@ -1,13 +1,12 @@
 // GPU plumbing shared by the Chapter 22 N-body figures: particle buffers, the leapfrog/force compute
-// passes (nbody.wgsl), additive sprite rendering into an HDR target (render.wgsl) and tonemapping (tone.wgsl).
+// passes (nbody.wgsl) and additive sprite rendering (render.wgsl) into the shared HDR post pass.
 
 import nbodyCode from './nbody.wgsl?raw';
 import renderCode from './render.wgsl?raw';
-import toneCode from './tone.wgsl?raw';
+import { PostFX, type PostLook } from '../../lib/runtime/post';
 
 export const MAXSUB = 8;
 const UNI = 256; // uniform block stride (dynamic offsets must be 256-byte aligned)
-const HDR: GPUTextureFormat = 'rgba16float';
 
 /** Rigid potential description for one timestep: two Hernquist halo+bulge pairs at given centres. */
 export interface Rigid {
@@ -22,8 +21,7 @@ export interface Look {
   brightness: number;
   colorMode: number;  // 0 galaxy, 1 population, 2 speed
   speedScale: number;
-  exposure?: number;
-  bg?: [number, number, number];
+  post?: PostLook;
 }
 
 async function check(m: GPUShaderModule, name: string) {
@@ -40,10 +38,9 @@ export class NBodyEngine {
   private kickDrift: GPUComputePipeline;
   private forcePipe: GPUComputePipeline;
   private drawPipe: GPURenderPipeline;
-  private tonePipe: GPURenderPipeline;
+  private post: PostFX;
   private simUni: GPUBuffer;
   private viewUni: GPUBuffer;
-  private toneUni: GPUBuffer;
   private simData = new ArrayBuffer(UNI * MAXSUB);
   private simF = new Float32Array(this.simData);
   private simU = new Uint32Array(this.simData);
@@ -54,16 +51,13 @@ export class NBodyEngine {
   private attr: GPUBuffer | null = null;
   private simBG: GPUBindGroup | null = null;
   private drawBG: GPUBindGroup | null = null;
-  private hdr: GPUTexture | null = null;
-  private toneBG: GPUBindGroup | null = null;
   private allocated = 0;
   private pending = 0;
 
   constructor(private device: GPUDevice, format: GPUTextureFormat) {
     const nbodyMod = device.createShaderModule({ code: nbodyCode, label: 'gd-nbody' });
     const renderMod = device.createShaderModule({ code: renderCode, label: 'gd-render' });
-    const toneMod = device.createShaderModule({ code: toneCode, label: 'gd-tone' });
-    check(nbodyMod, 'nbody'); check(renderMod, 'render'); check(toneMod, 'tone');
+    check(nbodyMod, 'nbody'); check(renderMod, 'render');
     const st = (): GPUBindGroupLayoutEntry['buffer'] => ({ type: 'storage' });
     this.simBGL = device.createBindGroupLayout({
       entries: [
@@ -80,18 +74,12 @@ export class NBodyEngine {
     this.drawPipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module: renderMod, entryPoint: 'vs' },
-      fragment: { module: renderMod, entryPoint: 'fs', targets: [{ format: HDR, blend: { color: add, alpha: add } }] },
+      fragment: { module: renderMod, entryPoint: 'fs', targets: [{ format: PostFX.HDR, blend: { color: add, alpha: add } }] },
       primitive: { topology: 'triangle-list' },
     });
-    this.tonePipe = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: toneMod, entryPoint: 'vsFull' },
-      fragment: { module: toneMod, entryPoint: 'fsTone', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
-    });
+    this.post = new PostFX(device, format);
     this.simUni = device.createBuffer({ size: UNI * MAXSUB, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.viewUni = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.toneUni = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   }
 
   /** Upload particles (pos.w = gravitating mass; the first nSrc entries must be the sources). */
@@ -158,33 +146,22 @@ export class NBodyEngine {
   }
 
   resize(w: number, h: number) {
-    this.hdr?.destroy();
-    this.hdr = this.device.createTexture({ size: [Math.max(1, w), Math.max(1, h)], format: HDR, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-    this.toneBG = this.device.createBindGroup({
-      layout: this.tonePipe.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: this.hdr.createView() }, { binding: 1, resource: { buffer: this.toneUni } }],
-    });
+    this.post.resize(w, h);
   }
 
   draw(enc: GPUCommandEncoder, target: GPUTextureView, viewProj: Float32Array, w: number, h: number, L: Look) {
-    if (!this.drawBG || !this.hdr) return;
+    if (!this.drawBG) return;
     const v = this.viewData;
     v.set(viewProj, 0);
     v[16] = w; v[17] = h; v[18] = L.pointSize; v[19] = L.minPx;
     v[20] = L.brightness; v[21] = L.colorMode; v[22] = L.speedScale; v[23] = 0;
     this.device.queue.writeBuffer(this.viewUni, 0, v);
-    const bg = L.bg ?? [0.0012, 0.0016, 0.0035];
-    this.device.queue.writeBuffer(this.toneUni, 0, new Float32Array([L.exposure ?? 1, ...bg]));
-    const p1 = enc.beginRenderPass({ colorAttachments: [{ view: this.hdr.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
+    const p1 = enc.beginRenderPass({ colorAttachments: [{ view: this.post.view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
     p1.setPipeline(this.drawPipe);
     p1.setBindGroup(0, this.drawBG);
     p1.draw(6, this.n);
     p1.end();
-    const p2 = enc.beginRenderPass({ colorAttachments: [{ view: target, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
-    p2.setPipeline(this.tonePipe);
-    p2.setBindGroup(0, this.toneBG!);
-    p2.draw(3);
-    p2.end();
+    this.post.resolve(enc, target, L.post);
   }
 
   /** Copy positions back to the CPU (verification/debugging only). */
@@ -201,7 +178,7 @@ export class NBodyEngine {
   }
 
   destroy() {
-    for (const b of [this.pos, this.vel, this.acc, this.attr, this.simUni, this.viewUni, this.toneUni]) b?.destroy();
-    this.hdr?.destroy();
+    for (const b of [this.pos, this.vel, this.acc, this.attr, this.simUni, this.viewUni]) b?.destroy();
+    this.post.destroy();
   }
 }

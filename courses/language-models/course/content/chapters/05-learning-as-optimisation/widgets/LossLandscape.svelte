@@ -1,5 +1,6 @@
 <!--
-  Gradient descent on two-parameter loss surfaces, drawn with the GPU heatmap. Click to choose the
+  Gradient descent on two-parameter loss surfaces, drawn with the GPU heatmap and as a 3D
+  surface. Click the map to choose the
   starting point; the learning rate is shared with the update equation above.
 -->
 <script lang="ts">
@@ -11,8 +12,9 @@
   import Toggle from '$lib/components/ui/Toggle.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Heatmap from '$lib/gfx/Heatmap.svelte';
+  import Surface from '$lib/gfx/Surface.svelte';
 
-  type Fn = { label: string; f: (x: number, y: number) => number; g: (x: number, y: number) => [number, number]; x: [number, number]; y: [number, number]; start: [number, number]; lr: number; note: string };
+  type Fn = { label: string; f: (x: number, y: number) => number; g: (x: number, y: number) => [number, number]; x: [number, number]; y: [number, number]; start: [number, number]; lr: number; note: string; power?: number };
   let kappa = $state(10);
   const FNS: Record<string, () => Fn> = {
     bowl: () => ({
@@ -33,6 +35,7 @@
       y: [-1, 3],
       start: [-1.5, 2.2],
       lr: 0.001,
+      power: 1 / 3,
       note: 'A curved, narrow valley: finding it is easy, following it to the minimum at (1, 1) is slow. A classic test for optimisers since 1960.',
     }),
     twoMinima: () => ({
@@ -74,6 +77,33 @@
     for (let i = 0; i < vals.length; i++) vals[i] = vals[i]! - lo + 1e-3; // shift positive for a log colour scale
     return vals;
   });
+
+  // The same function as a solid: linear height (a cube root for Rosenbrock, whose walls are thousands of times
+  // higher than its valley floor), and the map's logarithmic colours.
+  const N = 97;
+  const surface = $derived.by(() => {
+    const height = new Float32Array(N * N), tone = new Float32Array(N * N);
+    let lo = Infinity, hi = -Infinity;
+    for (let r = 0; r < N; r++)
+      for (let c = 0; c < N; c++) {
+        const v = fn.f(fn.x[0] + (c / (N - 1)) * (fn.x[1] - fn.x[0]), fn.y[1] - (r / (N - 1)) * (fn.y[1] - fn.y[0]));
+        height[r * N + c] = v;
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+    let gLo = Infinity, gHi = 0;
+    for (const v of grid) {
+      gLo = Math.min(gLo, v);
+      gHi = Math.max(gHi, v);
+    }
+    const a = Math.log(gLo), b = Math.log(gHi);
+    for (let i = 0; i < height.length; i++) {
+      tone[i] = Math.max(0, Math.min(1, (Math.log(height[i]! - lo + 1e-3) - a) / (b - a)));
+      height[i] = ((height[i]! - lo) / (hi - lo)) ** (fn.power ?? 1);
+    }
+    return { n: N, height, tone };
+  });
+  const uv = $derived(path.filter((p) => Number.isFinite(p[0]) && Math.abs(p[0]) < 50 && Math.abs(p[1]) < 50).map((p) => toPx(p, 1, 1) as unknown as [number, number]));
 
   function choose(k: keyof typeof FNS) {
     which = k;
@@ -129,7 +159,7 @@
 
 <Widget
   title="Gradient descent on a loss surface"
-  subtitle="Colour is the loss (log scale). Click anywhere to start there. Change the learning rate η with the slider under the update equation, or here."
+  subtitle="Colour is the loss (log scale). Click anywhere on the map to start there. Change the learning rate η with the slider under the update equation, or here."
   onreset={() => choose(which)}
 >
   {#snippet controls()}
@@ -184,6 +214,7 @@
       </Heatmap>
     </div>
     <div class="side">
+      <Surface {surface} path={uv} caption="The same descent on the surface: height is the {fn.power ? 'cube root of the loss' : 'loss'}. Drag to turn it." />
       <div class="k">{fn.label}</div>
       <dl>
         <dt>Steps</dt><dd class="num">{path.length - 1}{running ? ' …' : ''}</dd>

@@ -5,7 +5,7 @@ carry:
   chapter: pascaline
 sautoir:
   term: sautoir
-  definition: The weighted lever of the Pascaline’s carry, lifted gradually as a wheel turns from 0 to 9 and released at 9 → 0 to push the next wheel on by one.
+  definition: The weighted fork of the Pascaline’s carry. It hangs on the next wheel’s axle; a wheel’s two carry pins lift it as the digit climbs from 4 to 9 and let it go between 9 and 0, and as it falls its pawl pushes the next wheel on by one.
   chapter: pascaline
 nines-complement:
   term: nines’ complement

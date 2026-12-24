@@ -30,7 +30,7 @@ const VERT = `#version 300 es
 precision highp float;
 in vec2 aPos; in float aBirth; in float aSize; in float aBright; in float aLife;
 uniform vec2 uCenter; uniform float uScale; uniform vec2 uViewport; uniform float uDpr;
-uniform float uNow; uniform float uGrow; uniform float uHold; uniform float uMinPx; uniform float uDrift; uniform float uGain;
+uniform float uNow; uniform float uGrow; uniform float uHold; uniform float uMinPx; uniform float uDrift; uniform float uGain; uniform float uHalo;
 out float vA; out float vG;
 void main() {
   float age = uNow - aBirth;
@@ -45,20 +45,24 @@ void main() {
   vec2 ndc = vec2(s.x, s.y) / (uViewport * 0.5);
   gl_Position = vec4(ndc, 0.0, 1.0);
   float px = max(uMinPx, aSize * uScale * (0.65 + 0.35 * grow));
+  if (uHalo > 0.0) px = max(px * 3.0, uHalo);
   gl_PointSize = px * uDpr;
 }`;
 
 const FRAG = `#version 300 es
 precision highp float;
 in float vA; in float vG;
-uniform int uKind;
+uniform int uKind; uniform float uHalo;
 out vec4 outColor;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float r2 = dot(c, c);
   if (r2 > 1.0) discard;
   vec3 col;
-  if (uKind == 0) {
+  if (uHalo > 0.0) {
+    // light scattered in the vapour round the trail: many wide, faint sprites merge into one soft streak
+    col = vec3(0.42, 0.62, 0.82) * exp(-r2 * 3.5) * (1.0 - r2) * vA * 0.055;
+  } else if (uKind == 0) {
     // a droplet lit from the side: a soft bluish-white glint with a hotter core
     float g = exp(-r2 * 4.2) + 0.30 * exp(-r2 * 1.1);
     col = vec3(0.66, 0.84, 1.0) * g * vA + vec3(1.0, 0.98, 0.92) * exp(-r2 * 14.0) * vA * 0.6;
@@ -154,7 +158,7 @@ class GLRenderer implements Renderer {
     this.minPx = kind === 'cloud' ? 2.1 : 2.6;
     this.pd = program(gl, VERT, FRAG);
     this.pb = program(gl, BG_VERT, BG_FRAG);
-    for (const n of ['uCenter', 'uScale', 'uViewport', 'uDpr', 'uNow', 'uGrow', 'uHold', 'uMinPx', 'uDrift', 'uGain', 'uKind']) this.loc[n] = gl.getUniformLocation(this.pd, n);
+    for (const n of ['uCenter', 'uScale', 'uViewport', 'uDpr', 'uNow', 'uGrow', 'uHold', 'uMinPx', 'uDrift', 'uGain', 'uKind', 'uHalo']) this.loc[n] = gl.getUniformLocation(this.pd, n);
     for (const n of ['uTime', 'uRes', 'uKind', 'uMist']) this.bgLoc[n] = gl.getUniformLocation(this.pb, n);
     this.buf = gl.createBuffer()!;
     this.vao = gl.createVertexArray()!;
@@ -229,6 +233,11 @@ class GLRenderer implements Renderer {
     gl.uniform1f(this.loc.uGain!, p.gain ?? 1);
     gl.uniform1i(this.loc.uKind!, this.kind === 'cloud' ? 0 : 1);
     gl.bindVertexArray(this.vao);
+    if (this.kind === 'cloud') {
+      gl.uniform1f(this.loc.uHalo!, 13);
+      gl.drawArrays(gl.POINTS, 0, field.count);
+    }
+    gl.uniform1f(this.loc.uHalo!, 0);
     gl.drawArrays(gl.POINTS, 0, field.count);
     gl.bindVertexArray(null);
   }

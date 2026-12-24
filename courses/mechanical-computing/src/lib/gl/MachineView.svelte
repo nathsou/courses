@@ -8,19 +8,21 @@
 -->
 <script lang="ts" generics="S">
   import { onMount, untrack } from 'svelte';
-  import type { ModelDef } from './model';
+  import type { CameraDef, ModelDef } from './model';
   import { Renderer, cssColor, type Palette } from './renderer';
   import { acquire, release, touch, type PoolClient } from './pool';
   import { pick, rayFromNdc } from './pick';
   import { prebuild } from './cache';
+  import { atlasPending } from './glyphs';
   import { look } from '$lib/state/look.svelte';
   import { theme } from '$lib/state/theme.svelte';
-  import { clamp } from './math';
+  import { clamp, ease } from './math';
 
   let {
     model,
     data,
     animate,
+    camera,
     highlight = {},
     height = '22rem',
     label,
@@ -32,12 +34,15 @@
     data: S;
     /** Advance the machine by dt ms; return true while anything is still moving. */
     animate?: (dt: number) => boolean;
+    /** Where to look from, if not the model's own camera: when it changes, the view glides there. */
+    camera?: CameraDef;
     /** Node name → [r, g, b, strength] tint. */
     highlight?: Record<string, [number, number, number, number]>;
     height?: string;
     /** Accessible description of the view. */
     label: string;
-    onpick?: (name: string | null) => void;
+    /** A part was tapped: its node's name, and the point touched in world coordinates. */
+    onpick?: (name: string | null, at?: [number, number, number]) => void;
     /** Text summary of the machine's state, kept beside the view (and the fallback without WebGL). */
     readout?: import('svelte').Snippet;
   } = $props();
@@ -53,9 +58,13 @@
   const nodes = untrack(() => model.nodes.length);
   const matrices = new Float32Array(nodes * 16);
   const tints = new Float32Array(nodes * 4);
-  const cam0 = untrack(() => model.camera);
-  let yaw = cam0.yaw, pitch = cam0.pitch, dist = cam0.distance;
-  const target = [...cam0.target];
+  let home = untrack(() => camera ?? model.camera);
+  let yaw = home.yaw, pitch = home.pitch, dist = home.distance;
+  const target = [...home.target];
+  /** A camera move in progress: from where, and how far through it is (1 = done). */
+  const from = { yaw, pitch, dist, target: [...target] };
+  let glide = 1;
+  const GLIDE_MS = 750;
   const eye = new Float32Array(3);
   let pal: Palette = { bg: [0.94, 0.91, 0.85], paper: [0.96, 0.93, 0.87], line: [0.1, 0.12, 0.18] };
   let scale = 1;
@@ -92,6 +101,12 @@
     }
     resize();
     wake();
+    const mine = renderer;
+    void atlasPending()?.then(() => {
+      if (renderer !== mine) return;
+      mine.loadAtlas();
+      wake();
+    });
   }
 
   function drop() {
@@ -105,9 +120,12 @@
     gen++;
   }
 
-  function resize() {
+  /** The resolution in use: `scale` while things move, always full for a still picture. */
+  let drawn = 1;
+  function resize(s = scale) {
     if (!canvas) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2) * scale;
+    drawn = s;
+    const dpr = Math.min(devicePixelRatio || 1, 2) * s;
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -124,7 +142,10 @@
     raf = 0;
     if (!renderer) return;
     const dt = last ? Math.min(now - last, 50) : 16;
-    const moving = animate?.(dt) ?? false;
+    if (glide < 1) stepGlide(dt);
+    const moving = (animate?.(dt) ?? false) || glide < 1;
+    const s = moving || down?.moved ? scale : 1;
+    if (s !== drawn) resize(s);
     draw();
     if (moving) {
       // Adaptive resolution: if frames keep running long while animating, render fewer pixels.
@@ -140,6 +161,33 @@
     } else last = 0;
   }
 
+  /** Send the camera to `to`, smoothly. */
+  function goTo(to: CameraDef) {
+    home = to;
+    from.yaw = yaw;
+    from.pitch = pitch;
+    from.dist = dist;
+    for (let a = 0; a < 3; a++) from.target[a] = target[a]!;
+    glide = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.999 : 0;
+    wake();
+  }
+
+  function stepGlide(dt: number) {
+    glide = Math.min(1, glide + dt / GLIDE_MS);
+    const t = ease(glide);
+    yaw = from.yaw + (home.yaw - from.yaw) * t;
+    pitch = from.pitch + (home.pitch - from.pitch) * t;
+    dist = from.dist + (home.distance - from.dist) * t;
+    for (let a = 0; a < 3; a++) target[a] = from.target[a]! + (home.target[a]! - from.target[a]!) * t;
+  }
+
+  let firstCamera = true;
+  $effect(() => {
+    const c = camera;
+    if (firstCamera) firstCamera = false;
+    else if (c) untrack(() => goTo(c));
+  });
+
   function draw() {
     if (!renderer) return;
     model.pose(matrices, data);
@@ -152,12 +200,12 @@
     }
     // On narrow screens, step back so that a wide machine still fits.
     const aspect = canvas ? canvas.clientWidth / Math.max(1, canvas.clientHeight) : 1.6;
-    const d = dist * Math.max(1, (model.camera.aspect ?? 1.6) / aspect);
+    const d = dist * Math.max(1, (home.aspect ?? 1.6) / aspect);
     const cp = Math.cos(pitch);
     eye[0] = target[0]! + d * cp * Math.sin(yaw);
     eye[1] = target[1]! + d * Math.sin(pitch);
     eye[2] = target[2]! + d * cp * Math.cos(yaw);
-    renderer.render(matrices, tints, eye, target, model.camera.fov ?? 0.6, look.look, pal, viewId, scale);
+    renderer.render(matrices, tints, eye, target, home.fov ?? 0.6, look.look, pal, viewId, drawn);
     touch(client);
   }
 
@@ -196,6 +244,7 @@
   }
 
   function onDown(e: PointerEvent) {
+    glide = 1;
     down = { x: e.clientX, y: e.clientY, yaw, pitch, id: e.pointerId, touch: e.pointerType === 'touch', moved: false };
     if (!down.touch) canvas?.setPointerCapture(e.pointerId);
   }
@@ -211,15 +260,17 @@
     if (!down) return;
     const wasTap = !down.moved;
     down = null;
+    if (!wasTap) wake(); // one last frame, at full resolution
     if (wasTap && renderer && canvas) {
       const r = canvas.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * 2 - 1, y = -(((e.clientY - r.top) / r.height) * 2 - 1);
       const ray = rayFromNdc(renderer.lastViewProj, x, y);
       if (!ray) return;
-      const i = pick(model, matrices, ray.o, ray.d);
+      const hit = pick(model, matrices, ray.o, ray.d);
+      const i = hit?.node ?? -1;
       const n = i >= 0 ? model.nodes[i] : undefined;
       picked = n?.label ? { label: n.label, info: n.info } : null;
-      onpick?.(n?.name ?? null);
+      onpick?.(n?.name ?? null, hit ? [ray.o[0]! + ray.d[0]! * hit.t, ray.o[1]! + ray.d[1]! * hit.t, ray.o[2]! + ray.d[2]! * hit.t] : undefined);
       wake();
     }
   }
@@ -241,13 +292,12 @@
     wake();
   }
   function zoom(f: number) {
-    dist = clamp(dist * f, model.camera.distance * 0.3, model.camera.distance * 3);
+    glide = 1;
+    dist = clamp(dist * f, home.distance * 0.3, home.distance * 3);
     wake();
   }
   function resetView() {
-    yaw = model.camera.yaw;
-    pitch = model.camera.pitch;
-    dist = model.camera.distance;
+    goTo(home);
     picked = null;
     onpick?.(null);
     wake();

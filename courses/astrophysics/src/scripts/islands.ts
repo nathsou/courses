@@ -64,17 +64,27 @@ async function mount(e: Entry) {
   }
 }
 
-const io = new IntersectionObserver(
+// Load early, run late: a sim is fetched and mounted well before it scrolls into view, but only spends
+// CPU and GPU time while it is (almost) on screen.
+const loadIO = new IntersectionObserver(
+  (items) => {
+    for (const it of items) {
+      const e = entries.get(it.target);
+      if (it.isIntersecting && e && !e.inst && !e.loading) mount(e);
+    }
+  },
+  { rootMargin: '400px 0px' },
+);
+const runIO = new IntersectionObserver(
   (items) => {
     for (const it of items) {
       const e = entries.get(it.target);
       if (!e) continue;
       e.onscreen = it.isIntersecting;
-      if (e.onscreen && !e.inst && !e.loading) mount(e);
       e.inst?.setVisible?.(e.onscreen && !document.hidden);
     }
   },
-  { rootMargin: '300px 0px' },
+  { rootMargin: '60px 0px' },
 );
 
 document.addEventListener('visibilitychange', () => {
@@ -84,5 +94,6 @@ document.addEventListener('visibilitychange', () => {
 for (const host of document.querySelectorAll<HTMLElement>('[data-sim]')) {
   const e: Entry = { host, onscreen: false };
   entries.set(host, e);
-  io.observe(host);
+  loadIO.observe(host);
+  runIO.observe(host);
 }

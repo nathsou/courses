@@ -1,4 +1,4 @@
-// Chapter 7 flagship rendering: additive gas splats + sink "stars" into an HDR target, then tonemap.
+// Chapter 7 flagship rendering: additive gas splats + sink "stars" into the shared HDR target (src/lib/runtime/post.ts).
 
 struct R {
   vp: mat4x4f,
@@ -84,21 +84,4 @@ fn fsStar(i: VOut) -> @location(0) vec4f {
   let halo = (exp(-4.0 * r2) - 0.018) * 0.35;
   let spikes = exp(-400.0 * i.uv.x * i.uv.x) * exp(-3.0 * abs(i.uv.y)) + exp(-400.0 * i.uv.y * i.uv.y) * exp(-3.0 * abs(i.uv.x));
   return vec4f(i.col * (core + halo + 0.25 * spikes) + vec3f(core * 0.3), 0.0);
-}
-
-// ---- tonemap ----
-@group(0) @binding(4) var hdr: texture_2d<f32>;
-
-@vertex
-fn vsFull(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {
-  let p = array<vec2f, 3>(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
-  return vec4f(p[vi], 0.0, 1.0);
-}
-
-@fragment
-fn fsTone(@builtin(position) fc: vec4f) -> @location(0) vec4f {
-  let x = textureLoad(hdr, vec2i(fc.xy), 0).rgb * U.bg.w;
-  let mapped = vec3f(1.0) - exp(-x);                    // exponential tonemap (soft saturation)
-  let c = U.bg.rgb + pow(mapped, vec3f(0.8)) * (vec3f(1.0) - U.bg.rgb);
-  return vec4f(c, 1.0);
 }

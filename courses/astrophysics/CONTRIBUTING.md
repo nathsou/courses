@@ -258,7 +258,8 @@ export default defineSim({
 - Keep per-frame work bounded. Target **60 fps on an M1-class laptop GPU**. Scale particle counts with a quality slider or presets (say, "32k / 131k / 524k").
 - **f32 only on the GPU:** choose natural units so the numbers stay O(1), and discuss the precision choice in the `<Hood>`.
 - Canvas size changes: `createStage` resizes `canvas.width/height`. Recreate depth textures on resize.
-- Prefer compute shaders for physics (integration, force computation, histograms, FFTs) and render points with instanced quads plus additive blending for a glowing "astro" look. Apply tonemapping in the fragment shader.
+- Prefer compute shaders for physics (integration, force computation, histograms, FFTs) and render points with instanced quads plus additive blending for a glowing "astro" look. Draw glowing scenes into `PostFX.view` (`src/lib/runtime/post.ts`), which adds bloom, tonemaps and dithers; don't write another tonemap pass.
+- Let paused sims sleep: drive the pause button through `loop.paused` (not a private flag), so that the `Loop` can stop drawing until something in the figure is touched. A sim that takes a fixed number of steps per frame sets `loop.maxFps = 60`.
 - WGSL: put larger shaders in `src/sims/<slug>/*.wgsl` and import them as `import code from './foo/shader.wgsl?raw'`. Check `device.createShaderModule(...).getCompilationInfo()` in dev and log errors.
 
 ### CPU sims

@@ -30,14 +30,30 @@ export interface SimDefinition {
 
 export const defineSim = (def: SimDefinition) => def;
 
+// Every loop on screen. A paused loop goes to sleep once nothing has touched its figure for a moment, so a
+// paused or finished sim costs nothing; any input inside a figure, a resize or a theme change wakes it.
+const onScreen = new Set<Loop>();
+export const wakeAll = () => onScreen.forEach((l) => l.wake());
+if (typeof document !== 'undefined') {
+  const touched = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest('[data-sim]')) wakeAll();
+  };
+  for (const type of ['pointermove', 'pointerdown', 'pointerup', 'pointerout', 'wheel', 'click', 'input', 'change', 'keydown'])
+    document.addEventListener(type, touched, { passive: true, capture: true });
+  onThemeChange(wakeAll);
+}
+/** Frames a paused loop still draws after the last input, so readouts and eased motion can settle. */
+const LINGER = 45;
+
 /**
  * Fixed-timestep simulation loop decoupled from rendering.
  * `step(dt)` runs at a fixed rate × timeScale; `render(alpha)` runs once per animation frame.
- * Automatically stops when not visible.
+ * Automatically stops when not visible, and sleeps while paused and untouched.
  */
 export class Loop {
   timeScale = 1;
-  paused = false;
+  /** Upper limit on frames per second. GPU sims that step once per frame set 60, so that they run at the same speed (and half the cost) on a 120 Hz screen. */
+  maxFps = Infinity;
   /** Max physics steps per frame, to avoid the spiral of death. */
   maxSteps = 240;
   simTime = 0;
@@ -52,6 +68,9 @@ export class Loop {
   private last = 0;
   private raf = 0;
   private visible = false;
+  private idle = 0;
+  private asleep = false;
+  private _paused = false;
 
   constructor(
     private step: ((dt: number) => void) | null,
@@ -59,23 +78,50 @@ export class Loop {
     public dt = 1 / 120,
   ) {}
 
+  get paused() { return this._paused; }
+  set paused(p: boolean) {
+    this._paused = p;
+    this.wake();
+  }
+
   setVisible(v: boolean) {
     if (v === this.visible) return;
     this.visible = v;
     if (v) {
+      onScreen.add(this);
+      this.asleep = false;
+      this.idle = 0;
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.tick);
-    } else cancelAnimationFrame(this.raf);
+    } else {
+      onScreen.delete(this);
+      cancelAnimationFrame(this.raf);
+    }
+  }
+
+  /** Something may have changed: keep drawing for a moment even if paused. */
+  wake() {
+    this.idle = 0;
+    if (!this.asleep || !this.visible) return;
+    this.asleep = false;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.tick);
   }
 
   /** Request one render even while paused (e.g. after a parameter change). */
   invalidate() {
+    this.idle = 0;
     if (!this.visible) return;
+    if (this.asleep) return this.wake();
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.tick);
   }
 
   private tick = (now: number) => {
+    if (now - this.last < 1000 / this.maxFps - 2 && now >= this.last) {
+      this.raf = requestAnimationFrame(this.tick);
+      return;
+    }
     const frameDt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     if (this.step && !this.paused) {
@@ -98,7 +144,9 @@ export class Loop {
       }
       return;
     }
-    if (this.visible) this.raf = requestAnimationFrame(this.tick);
+    if (!this.visible) return;
+    if (this._paused && ++this.idle > LINGER) this.asleep = true;
+    else this.raf = requestAnimationFrame(this.tick);
   };
 
   destroy() {
@@ -151,6 +199,7 @@ export function createStage(
     canvas.width = Math.round(stage.width * dpr);
     canvas.height = Math.round(stage.height * dpr);
     for (const l of listeners) l(stage.width, stage.height, dpr);
+    wakeAll(); // resizing clears a canvas, even one whose loop is asleep
   };
   apply();
   new ResizeObserver(apply).observe(el);

@@ -49,21 +49,15 @@ export function barrelModel(rows: BarrelRow[], key: string): ModelDef<BarrelView
         const a = Math.PI / 2 - r * STEP;
         for (const c of row.levers) {
           const stud = cylinderZ(0.17, 0.4, 14);
-          const at = b.count;
+          const at = b.mark();
           b.append(stud);
-          // Point the stud radially: rotate its z axis onto the radius at angle a, place it at column c.
-          for (let k = at * 3; k < b.p.length; k += 3) {
-            const x = b.p[k]!, y = b.p[k + 1]!, z = b.p[k + 2]! + R + 0.16;
-            // Local stud axis z → radial (cos a, sin a); x stays along the drum axis.
-            const ca = Math.cos(a), sa = Math.sin(a);
-            b.p[k] = z * ca - y * sa;
-            b.p[k + 1] = z * sa + y * ca;
-            b.p[k + 2] = x + colX(c);
-            const nx = b.n[k]!, ny = b.n[k + 1]!, nz = b.n[k + 2]!;
-            b.n[k] = nz * ca - ny * sa;
-            b.n[k + 1] = nz * sa + ny * ca;
-            b.n[k + 2] = nx;
-          }
+          // Point the stud radially: its z axis onto the radius at angle a, x staying along the drum; then place it at column c.
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const turn = ([x, y, z]: [number, number, number]): [number, number, number] => [z * ca - y * sa, z * sa + y * ca, x];
+          b.warp(at, ([x, y, z]) => {
+            const p = turn([x, y, z + R + 0.16]);
+            return [p[0], p[1], p[2] + colX(c)];
+          }, turn);
         }
       });
       return b.done();
@@ -83,7 +77,7 @@ export function barrelModel(rows: BarrelRow[], key: string): ModelDef<BarrelView
     key,
     meshes,
     nodes,
-    camera: { target: [0, 0.8, -0.5], distance: 10, yaw: 0.4, pitch: 0.72, fov: 0.6, aspect: 1.5 },
+    camera: { target: [0, 0.35, -0.75], distance: 10.4, yaw: 0.36, pitch: 0.62, fov: 0.6, aspect: 1.75 },
     pose(m, v) {
       fixed(m, ix.frame!, 0, 0, 0);
       // Swap: the drum mesh lies along z; turn it to lie along x, then rotate about x by the barrel position.

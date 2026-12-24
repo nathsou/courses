@@ -5,6 +5,7 @@
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
+import { PostFX } from '../lib/runtime/post';
 import { OrbitCamera } from '../lib/runtime/camera';
 import { Panel, fmt } from '../lib/ui/controls';
 import stepCode from './galaxy-formation/assembly.wgsl?raw';
@@ -27,6 +28,8 @@ async function checkModule(device: GPUDevice, code: string, label: string) {
   return mod;
 }
 
+const SPACE = [0.055, 0.06, 0.09];
+
 export default defineSim({
   gpu: true,
   async mount({ host, params, onDestroy }) {
@@ -44,30 +47,22 @@ export default defineSim({
 
     const stepPipe = device.createComputePipeline({ layout: 'auto', compute: { module: stepMod, entryPoint: 'step' } });
     const statPipe = device.createComputePipeline({ layout: 'auto', compute: { module: stepMod, entryPoint: 'countStats' } });
-    const HDR: GPUTextureFormat = 'rgba16float';
+    const post = new PostFX(device, format);
     const add: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one', operation: 'add' };
     const drawPipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module: renderMod, entryPoint: 'vs' },
-      fragment: { module: renderMod, entryPoint: 'fs', targets: [{ format: HDR, blend: { color: add, alpha: add } }] },
-      primitive: { topology: 'triangle-list' },
-    });
-    const tonePipe = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: renderMod, entryPoint: 'vsFull' },
-      fragment: { module: renderMod, entryPoint: 'fsTone', targets: [{ format }] },
+      fragment: { module: renderMod, entryPoint: 'fs', targets: [{ format: PostFX.HDR, blend: { color: add, alpha: add } }] },
       primitive: { topology: 'triangle-list' },
     });
 
     // ---- buffers --------------------------------------------------------------------------
     const paramBuf = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const drawUBuf = device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const toneBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const statBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
     const readBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     let parts: GPUBuffer[] = [];
     let stepBG: GPUBindGroup[] = [], statBG: GPUBindGroup[] = [], drawBG: GPUBindGroup[] = [];
-    let hdrTex: GPUTexture | null = null, toneBG: GPUBindGroup | null = null;
     let destroyed = false;
 
     // ---- state -------------------------------------------------------------------------
@@ -110,17 +105,7 @@ export default defineSim({
       device.queue.writeBuffer(paramBuf, 0, pbuf);
     }
 
-    function resizeTargets() {
-      hdrTex?.destroy();
-      hdrTex = device.createTexture({
-        size: [stage.canvas.width, stage.canvas.height], format: HDR,
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-      });
-      toneBG = device.createBindGroup({
-        layout: tonePipe.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: hdrTex.createView() }, { binding: 1, resource: { buffer: toneBuf } }],
-      });
-    }
+    const resizeTargets = () => post.resize(stage.canvas.width, stage.canvas.height);
 
     // ---- stats readback (non-blocking) ------------------------------------------------------
     let reading = false;
@@ -174,7 +159,7 @@ export default defineSim({
     const du = new Float32Array(32);
     let frame = 0;
     function render(_a: number, frameDt: number) {
-      if (destroyed || !toneBG) return;
+      if (destroyed) return;
       if (cam.update(frameDt)) { /* auto-rotating */ }
       // physics steps: one submit each, because the uniform (time, step, rng salt) changes per step
       const nSteps = Math.min(pending, 8);
@@ -200,7 +185,6 @@ export default defineSim({
       du.set([t, gain, showDM ? 0.08 : 0, Math.min(1.6, Math.max(0.5, cam.distance / 2.4))], 24);
       du.set([UNIT_T_GYR, 0, 0, 0], 28);
       device.queue.writeBuffer(drawUBuf, 0, du);
-      device.queue.writeBuffer(toneBuf, 0, new Float32Array([1.4, 0.004, 0.005, 0.012]));
 
       const enc = device.createCommandEncoder();
       const wantStats = !reading && frame++ % 12 === 0;
@@ -215,19 +199,13 @@ export default defineSim({
         enc.copyBufferToBuffer(statBuf, 0, readBuf, 0, 32);
       }
       const rp = enc.beginRenderPass({
-        colorAttachments: [{ view: hdrTex!.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }],
+        colorAttachments: [{ view: post.view, clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }],
       });
       rp.setPipeline(drawPipe);
       rp.setBindGroup(0, drawBG[cur]);
       if (showDM) rp.draw(6, N, 0, 0); else rp.draw(6, N - nDM, 0, nDM);
       rp.end();
-      const tp = enc.beginRenderPass({
-        colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }],
-      });
-      tp.setPipeline(tonePipe);
-      tp.setBindGroup(0, toneBG);
-      tp.draw(3);
-      tp.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { exposure: 1.4, bloom: 0.55, bg: SPACE, vignette: 0.25 });
       device.queue.submit([enc.finish()]);
 
       if (wantStats) {
@@ -264,7 +242,9 @@ export default defineSim({
       sctx.fillText('star-formation rate vs time', 6, 12);
       sctx.fillText('0', 4, H - 4); sctx.fillText('13.8 Gyr', W - 44, H - 4);
       const max = Math.max(1, ...sfh.map((s) => s.sfr));
-      sctx.fillText(`${fmt(max, 2)} M☉/yr`, W - 66, 12);
+      sctx.textAlign = 'right';
+      sctx.fillText(`peak ${fmt(max, 2)} M☉/yr`, W - 6, 26);
+      sctx.textAlign = 'left';
       sctx.strokeStyle = '#8fd0ff'; sctx.lineWidth = 1.4;
       sctx.beginPath();
       sfh.forEach((s, k) => {
@@ -278,8 +258,8 @@ export default defineSim({
       destroyed = true;
       loop.destroy();
       for (const b of parts) b.destroy();
-      for (const b of [paramBuf, drawUBuf, toneBuf, statBuf, readBuf]) b.destroy();
-      hdrTex?.destroy();
+      for (const b of [paramBuf, drawUBuf, statBuf, readBuf]) b.destroy();
+      post.destroy();
     };
     onDestroy(destroyAll);
     if (import.meta.env.DEV) {

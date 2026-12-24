@@ -3,10 +3,11 @@
 // Every star is a blackbody at infinity; an optional lattice of lamp posts sits at finite distance.
 // Per source, the vertex shader applies aberration (direction), Doppler (temperature δT → colour via
 // a visible-band LUT) and beaming (bolometric point-source flux × δ²). A composite pass adds the CMB
-// per pixel (T = 2.7255 K × δ) and tonemaps. Speed is controlled by rapidity φ (β = tanh φ), and 1 − β
+// per pixel (T = 2.7255 K × δ). Speed is controlled by rapidity φ (β = tanh φ), and 1 − β
 // is computed in f64 from φ so the shader never forms it by cancellation.
 
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
+import { PostFX } from '../lib/runtime/post';
 import { requireDevice, configureCanvas } from '../lib/runtime/gpu';
 import { Panel, fmt } from '../lib/ui/controls';
 import { bandLUT, rng, fmtBeta, oneMinusBetaOfRapidity } from './relativity/physics';
@@ -92,7 +93,8 @@ export default defineSim({
     const module = device.createShaderModule({ code: shaderCode });
     if (import.meta.env.DEV) module.getCompilationInfo().then((info) => info.messages.forEach((m) => console[m.type === 'error' ? 'error' : 'warn'](`flight.wgsl:${m.lineNum}: ${m.message}`)));
 
-    const HDR: GPUTextureFormat = 'rgba16float';
+    const HDR = PostFX.HDR;
+    const post = new PostFX(device, format);
     const starPipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module, entryPoint: 'vsStar' },
@@ -105,7 +107,7 @@ export default defineSim({
     const compPipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module, entryPoint: 'vsFull' },
-      fragment: { module, entryPoint: 'fsComposite', targets: [{ format }] },
+      fragment: { module, entryPoint: 'fsComposite', targets: [{ format: HDR }] },
       primitive: { topology: 'triangle-list' },
     });
 
@@ -133,6 +135,7 @@ export default defineSim({
 
     let hdrTex: GPUTexture | null = null, compBG: GPUBindGroup | null = null;
     function resizeTargets() {
+      post.resize(Math.max(1, stage.canvas.width), Math.max(1, stage.canvas.height));
       hdrTex?.destroy();
       hdrTex = device.createTexture({
         size: [Math.max(1, stage.canvas.width), Math.max(1, stage.canvas.height)],
@@ -218,11 +221,12 @@ export default defineSim({
       p1.draw(4, nStars, 0, 0);
       if (showLattice) p1.draw(4, nLat, 0, nStars);
       p1.end();
-      const p2 = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+      const p2 = enc.beginRenderPass({ colorAttachments: [{ view: post.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
       p2.setPipeline(compPipe);
       p2.setBindGroup(0, compBG);
       p2.draw(3);
       p2.end();
+      post.resolve(enc, ctx.getCurrentTexture().createView(), { bloom: 0.25 });
       device.queue.submit([enc.finish()]);
 
       // markers and HUD
@@ -291,7 +295,7 @@ export default defineSim({
     const readD = panel.readout('δ ahead / behind');
     const readT = panel.readout('CMB ahead');
 
-    onDestroy(() => { starBuf?.destroy(); hdrTex?.destroy(); ubuf.destroy(); lutBuf.destroy(); });
+    onDestroy(() => { starBuf?.destroy(); hdrTex?.destroy(); post.destroy(); ubuf.destroy(); lutBuf.destroy(); });
     return {
       setVisible: (v) => { if (v) dirty = true; loop.setVisible(v); },
       destroy: () => loop.destroy(),

@@ -30,8 +30,8 @@ index card, README, CI workflow, deploy workflow, navigation check).
 
 **Not yet done:** testing on a real iPhone 17 (the frame-rate target); so far only Chromium with software WebGL
 (SwiftShader) and Playwright's iPhone emulation have been used. Measured on that setup: the busiest view (the
-accounting Pascaline) issues 45 draw calls per frame including its shadow pass and draws about 47 000 triangles; the
-slowest mesh builds in about 8 ms once the code is warm. A page's first builds also pay for JIT warm-up (20–30 ms),
+decimal Pascaline) issues 88 draw calls per frame over its shadow, depth and colour passes and draws about 119 000
+triangles; the slowest mesh builds in about 17 ms, in idle time. A page's first builds also pay for JIT warm-up (20–30 ms),
 so every view builds its meshes in idle time while it is still 1 500 px off-screen.
 
 Where the course differs from the plan below, the difference is recorded here:

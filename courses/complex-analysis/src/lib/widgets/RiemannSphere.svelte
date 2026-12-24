@@ -5,11 +5,14 @@
 <script lang="ts">
   import Widget from '$lib/components/ui/Widget.svelte';
   import View3D from '$lib/three/View3D.svelte';
-  import { gridMesh, type Scene } from '$lib/three/gl3d';
+  import { ballMesh, gridMesh, type Scene, type V3 } from '$lib/three/gl3d';
+  import { paintedSphere } from '$lib/three/paint';
+  import { compileGlsl } from '$lib/cx/glsl';
   import { fn } from '$lib/cx/js';
+  import { parse } from '$lib/cx/parse';
   import { colourOf } from '$lib/plane/colour';
   import { colour } from '$lib/state/colour.svelte';
-  import { fromSphere } from '$lib/complex/complex';
+  import { fmt, polar, toSphere } from '$lib/complex/complex';
 
   let {
     expr: expr0 = 'z',
@@ -27,21 +30,46 @@
       return null;
     }
   });
-  const version = $derived(expr + colour.scheme);
+  // The projection: a point P of the sphere, the ray from the north pole through it, and the plane it lands on.
+  let projection = $state(false);
+  let logr = $state(0.7);
+  let arg = $state(0.15);
+  const z = $derived(polar(2 ** logr, arg));
+  const P = $derived(toSphere(z) as V3);
+  const FAR = 2.3;
+  const version = $derived([expr, colour.scheme, projection, projection ? logr : 0, projection ? arg : 0].join('|'));
+  const labels = $derived.by(() => {
+    const at = (p: V3, text: string, k = 1.13) => ({ p: p.map((q) => q * k) as V3, text, sphere: true });
+    const marks = [at([0, 0, 1], '∞', 1.17), at([0, 0, -1], '0', 1.17), at([1, 0, 0], '1'), at([-1, 0, 0], '−1'), at([0, 1, 0], 'i'), at([0, -1, 0], '−i')];
+    if (!projection) return marks;
+    return [marks[0]!, { p: [P[0] * 1.1, P[1] * 1.1, P[2] * 1.1 + 0.12] as V3, text: 'P' }, { p: [z.re, z.im, 0.17] as V3, text: 'z' }];
+  });
   function build(scene: Scene) {
     if (!f) return;
-    const mesh = gridMesh(160, 100, (u, v) => {
-      const th = 2 * Math.PI * u;
-      const ph = Math.PI * v; // 0 = south pole (z = 0), π = north pole (∞)
-      const p: [number, number, number] = [Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th), -Math.cos(ph)];
-      const z = fromSphere(p);
-      const w = Number.isFinite(z.re) ? f(z) : f({ re: 1e7, im: 0 });
-      return { p, c: colourOf(w, colour.scheme, true) };
+    const paint = { source: compileGlsl(parse(expr)).source, scheme: colour.scheme, enhanced: true };
+    paintedSphere(scene, paint, f);
+    const ink: V3 = [0.1, 0.1, 0.12];
+    const ring = (r: number, n = 160) => Array.from({ length: n + 1 }, (_, k) => [r * Math.cos((2 * Math.PI * k) / n), r * Math.sin((2 * Math.PI * k) / n), 0] as V3);
+    scene.addTube(ring(1.002), ink, 0.009);
+    if (!projection) {
+      for (const p of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]] as V3[]) scene.addMesh(ballMesh(p, 0.026, [0.97, 0.97, 0.97]));
+      return;
+    }
+    const plane = gridMesh(120, 8, (u, v) => {
+      const r = 1 + (FAR - 1) * v;
+      const p: V3 = [r * Math.cos(2 * Math.PI * u), r * Math.sin(2 * Math.PI * u), 0];
+      return { p, c: p };
     });
-    scene.addMesh(mesh, true);
-    const eq = Array.from({ length: 129 }, (_, k) => [1.003 * Math.cos((2 * Math.PI * k) / 128), 1.003 * Math.sin((2 * Math.PI * k) / 128), 0] as [number, number, number]);
-    scene.addLine(eq, [0.1, 0.1, 0.1]);
-    scene.addLine([[0, 0, -1.6], [0, 0, 1.6]], [0.5, 0.5, 0.5]);
+    if (!scene.addPainted(plane, 'plane', paint)) {
+      for (let k = 0; k < plane.positions.length; k += 3) plane.colors.set(colourOf(f({ re: plane.positions[k]!, im: plane.positions[k + 1]! }), colour.scheme, true), k);
+      scene.addMesh(plane);
+    }
+    scene.addTube(ring(FAR), [0.45, 0.45, 0.48], 0.008);
+    const land: V3 = [z.re, z.im, 0];
+    scene.addTube([[0, 0, 1], P, land], ink, 0.012, true);
+    scene.addMesh(ballMesh([0, 0, 1], 0.04, [0.97, 0.97, 0.97]));
+    scene.addMesh(ballMesh(P, 0.045, [0.97, 0.97, 0.97]), true, true);
+    scene.addMesh(ballMesh(land, 0.045, ink), true, true);
   }
 </script>
 
@@ -52,9 +80,17 @@
         {#each examples as ex (ex)}<button type="button" class:on={ex === expr} onclick={() => (expr = ex)}>{ex}</button>{/each}
       </span>
     {/if}
+    <label class="ctl ui"><input type="checkbox" bind:checked={projection} /> Show the projection</label>
+    {#if projection}
+      <label class="ctl ui">|z| <input type="range" min="-3" max="1.15" step="0.01" bind:value={logr} /></label>
+      <label class="ctl ui">arg z <input type="range" min={-Math.PI} max={Math.PI} step="0.01" bind:value={arg} /></label>
+    {/if}
   {/snippet}
-  <View3D {build} {version} aspect={1.5} pitch={0.25} dist={4} label="The Riemann sphere coloured by the phase of {expr}" />
-  <p class="note ui">Dark circle: the equator, which is the unit circle |z| = 1. Below it, |z| &lt; 1; above it, |z| &gt; 1.</p>
+  <View3D {build} {version} {labels} aspect={1.5} pitch={0.35} yaw={-1.05} dist={projection ? 5.6 : 4} label="The Riemann sphere coloured by the phase of {expr}" />
+  <p class="note ui">
+    {#if projection}The line from the north pole through P meets the plane at z = {fmt(z, 2)}. P and z always have the same colour.
+    {:else}Dark circle: the equator, which is the unit circle |z| = 1. Below it, |z| &lt; 1; above it, |z| &gt; 1.{/if}
+  </p>
 </Widget>
 
 <style>
@@ -81,6 +117,13 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+  }
+  .ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--ink-2);
   }
   .note {
     margin: 0.4rem 0 0 !important;

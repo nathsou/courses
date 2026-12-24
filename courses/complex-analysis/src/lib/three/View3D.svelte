@@ -4,7 +4,16 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Scene, multiply, orbit, perspective } from './gl3d';
+  import { Scene, multiply, orbit, perspective, type V3 } from './gl3d';
+
+  /** Text pinned to a point of the scene, or to `alt` when that is nearer the reader. */
+  interface Label {
+    p: V3;
+    text: string;
+    alt?: V3;
+    /** Hide it when the unit sphere is in the way. */
+    sphere?: boolean;
+  }
   import { theme } from '$lib/state/theme.svelte';
 
   let {
@@ -17,6 +26,7 @@
     target = [0, 0, 0] as [number, number, number],
     label = '3D view',
     spin = false,
+    labels = [] as Label[],
   }: {
     build: (scene: Scene) => void;
     version?: unknown;
@@ -27,7 +37,9 @@
     target?: [number, number, number];
     label?: string;
     spin?: boolean;
+    labels?: Label[];
   } = $props();
+  let tags: HTMLSpanElement[] = $state([]);
 
   let box: HTMLDivElement;
   let canvas: HTMLCanvasElement;
@@ -51,8 +63,25 @@
     }
     const cam = orbit(yaw, pitch, dist * zoom, target);
     const mvp = multiply(perspective(0.75, w / h, 0.05, 100), cam.view);
-    const dark = theme.resolved === 'dark';
-    scene.draw(mvp, [cam.eye[0] + 1, cam.eye[1] - 1, cam.eye[2] + 3], dark ? [0.086, 0.09, 0.106] : [1, 1, 1]);
+    // The key light follows the reader, a little up and to the left.
+    const { eye } = cam;
+    const side: V3 = [Math.sin(yaw), -Math.cos(yaw), 0];
+    scene.draw(mvp, eye, [eye[0] - target[0] + 1.6 * side[0], eye[1] - target[1] + 1.6 * side[1], eye[2] - target[2] + 3]);
+    labels.forEach((l, i) => {
+      const el = tags[i];
+      if (!el) return;
+      const d2 = (p: V3) => (p[0] - eye[0]) ** 2 + (p[1] - eye[1]) ** 2 + (p[2] - eye[2]) ** 2;
+      const [x, y, z] = l.alt && d2(l.alt) < d2(l.p) ? l.alt : l.p;
+      const W = mvp[3]! * x + mvp[7]! * y + mvp[11]! * z + mvp[15]!;
+      const px = ((mvp[0]! * x + mvp[4]! * y + mvp[8]! * z + mvp[12]!) / W + 1) / 2;
+      const py = (1 - (mvp[1]! * x + mvp[5]! * y + mvp[9]! * z + mvp[13]!) / W) / 2;
+      // Closest approach of the line of sight to the centre of the sphere.
+      const d: V3 = [x - eye[0], y - eye[1], z - eye[2]];
+      const t = Math.min(1, -(eye[0] * d[0] + eye[1] * d[1] + eye[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2));
+      const hidden = l.sphere && Math.hypot(eye[0] + t * d[0], eye[1] + t * d[1], eye[2] + t * d[2]) < 1;
+      el.style.transform = `translate(${(px * box.clientWidth).toFixed(1)}px, ${((py * box.clientWidth) / aspect).toFixed(1)}px) translate(-50%, -50%)`;
+      el.style.opacity = hidden ? '0' : '1';
+    });
     if (spin && !dragging && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       yaw += 0.003;
     }
@@ -68,7 +97,7 @@
     }
   });
   $effect(() => {
-    void [yaw, pitch, zoom, theme.resolved];
+    void [yaw, pitch, zoom, theme.resolved, labels, tags.length];
     schedule();
   });
 
@@ -99,7 +128,7 @@
       ro.disconnect();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(raf);
-      scene?.clear();
+      scene?.destroy();
     };
   });
 
@@ -134,6 +163,7 @@
 
 <div class="view3d" bind:this={box} style:aspect-ratio={aspect} role="img" aria-label="{label} (drag or use the arrow keys to turn it)" tabindex="0" onpointerdown={down} onpointermove={move} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)} onkeydown={key}>
   <canvas bind:this={canvas}></canvas>
+  {#each labels as l, i (i)}<span class="tag" bind:this={tags[i]} aria-hidden="true">{l.text}</span>{/each}
   <div class="zoom ui">
     <button type="button" aria-label="Closer" onclick={() => (zoom = Math.max(0.4, zoom * 0.85))}>+</button>
     <button type="button" aria-label="Further" onclick={() => (zoom = Math.min(2.5, zoom / 0.85))}>−</button>
@@ -150,6 +180,27 @@
     overflow: hidden;
     cursor: grab;
     touch-action: pan-y;
+    background: radial-gradient(ellipse at 50% 38%, var(--surface), color-mix(in srgb, var(--surface) 90%, var(--ink)) 130%);
+  }
+  .view3d:active {
+    cursor: grabbing;
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+    text-shadow:
+      0 0 3px var(--surface),
+      0 0 3px var(--surface),
+      0 0 5px var(--surface),
+      0 0 6px var(--surface);
+    transition: opacity 0.15s;
   }
   canvas {
     position: absolute;

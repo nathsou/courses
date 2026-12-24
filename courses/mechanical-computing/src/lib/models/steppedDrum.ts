@@ -57,22 +57,17 @@ export function steppedDrumModel(): ModelDef<DrumView> {
     drum: () => {
       const b = new Builder();
       b.append(cylinderZ(DRUM_R, DRUM_L + 0.2, 48));
+      let marks = b.mark();
       for (let j = 1; j <= 9; j++) {
         const len = (j + 0.5) * DELTA;
         const a = ALPHA0 + (j - 1) * DELTA_A;
         const tooth = box(TOOTH_H, 0.16, len, 0, 0, 0).done();
         // Place the tooth radially at angle a, its front end flush with the drum's front.
-        b.append(tooth, 0, 0, 0, 0, 0);
-        const last = b.p.length - tooth.positions.length;
-        for (let k = last; k < b.p.length; k += 3) {
-          const x = b.p[k]! + DRUM_R + TOOTH_H / 2 - 0.02, y = b.p[k + 1]!, z = b.p[k + 2]! + DRUM_L / 2 - len / 2;
-          b.p[k] = x * Math.cos(a) - y * Math.sin(a);
-          b.p[k + 1] = x * Math.sin(a) + y * Math.cos(a);
-          b.p[k + 2] = z;
-          const nx = b.n[k]!, ny = b.n[k + 1]!;
-          b.n[k] = nx * Math.cos(a) - ny * Math.sin(a);
-          b.n[k + 1] = nx * Math.sin(a) + ny * Math.cos(a);
-        }
+        b.append(tooth, DRUM_R + TOOTH_H / 2 - 0.02, 0, DRUM_L / 2 - len / 2);
+        const from = marks;
+        marks = b.mark();
+        const c = Math.cos(a), s = Math.sin(a);
+        b.warp(from, ([x, y, z]) => [x * c - y * s, x * s + y * c, z]);
       }
       return b.done();
     },
@@ -111,7 +106,7 @@ export function steppedDrumModel(): ModelDef<DrumView> {
     key: 'stepped-drum',
     meshes,
     nodes,
-    camera: { target: [0, 0.7, 0.6], distance: 11.5, yaw: 0.72, pitch: 0.36, fov: 0.6, aspect: 1.5 },
+    camera: { target: [0.1, 0.35, 0.1], distance: 10.6, yaw: 0.86, pitch: 0.34, fov: 0.6, aspect: 1.6 },
     pose(m, v) {
       fixed(m, iFrame!, 0, 0, 0);
       fixed(m, iDrum!, 0, 0, 0, 0, 0, 1, v.crank);

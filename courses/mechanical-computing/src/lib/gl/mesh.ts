@@ -2,7 +2,9 @@
  * Procedural meshes for machine parts: pure TypeScript, no DOM, so they are built and tested in Node.
  *
  * A mesh is flat-shaded where a part has sharp edges (tooth flanks, faces) and smooth where it is round
- * (the circumference of a shaft). Units are arbitrary; the course uses one unit ≈ one centimetre.
+ * (the circumference of a shaft). Edges are chamfered by default: no real part has a perfectly sharp edge, and
+ * the thin bright line where a chamfer catches the light is most of what makes metal look like metal. Builders
+ * also record feature lines (`edges`), which the drawing look inks. Units are arbitrary; the course uses one unit ≈ one centimetre.
  * Every builder returns a fresh MeshData; callers cache by key (see ./cache.ts).
  */
 import { TAU } from './math.ts';
@@ -10,8 +12,10 @@ import { TAU } from './math.ts';
 export interface MeshData {
   positions: Float32Array;
   normals: Float32Array;
-  /** Texture coordinates, used only by glyph decals (zero elsewhere). */
+  /** Texture coordinates for glyph decals; elsewhere u = 1 marks a face turned on a lathe about the z axis. */
   uvs: Float32Array;
+  /** Feature lines, as pairs of points (x, y, z, x, y, z), drawn in the drawing look. */
+  edges?: Float32Array;
   indices: Uint32Array;
   /** Bounding sphere in model space: centre and radius. */
   bounds: [number, number, number, number];
@@ -23,6 +27,8 @@ export class Builder {
   n: number[] = [];
   t: number[] = [];
   i: number[] = [];
+  /** Feature lines: six numbers per segment. */
+  e: number[] = [];
 
   get count(): number {
     return this.p.length / 3;
@@ -43,6 +49,11 @@ export class Builder {
     this.i.push(a, b, c, a, c, d);
   }
 
+  /** A feature line from (x0, y0, z0) to (x1, y1, z1). */
+  line(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
+    this.e.push(x0, y0, z0, x1, y1, z1);
+  }
+
   /** A flat quad from four points in counter-clockwise order (seen from the front). */
   flatQuad(a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>, d: ArrayLike<number>): void {
     const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!;
@@ -61,35 +72,105 @@ export class Builder {
   append(m: MeshData, tx = 0, ty = 0, tz = 0, rz = 0, rx = 0): void {
     const base = this.count;
     const cz = Math.cos(rz), sz = Math.sin(rz), cx = Math.cos(rx), sx = Math.sin(rx);
-    const rot = (x: number, y: number, z: number): [number, number, number] => {
-      const x1 = x * cz - y * sz, y1 = x * sz + y * cz;
-      return [x1, y1 * cx - z * sx, y1 * sx + z * cx];
-    };
-    for (let k = 0; k < m.positions.length; k += 3) {
-      const [x, y, z] = rot(m.positions[k]!, m.positions[k + 1]!, m.positions[k + 2]!);
-      const [nx, ny, nz] = rot(m.normals[k]!, m.normals[k + 1]!, m.normals[k + 2]!);
-      this.vertex(x + tx, y + ty, z + tz, nx, ny, nz, m.uvs[(k / 3) * 2]!, m.uvs[(k / 3) * 2 + 1]!);
+    // The rotation as a matrix, applied in place: this is the inner loop of every compound part.
+    const xx = cz, xy = -sz, yx = sz * cx, yy = cz * cx, yz = -sx, zx = sz * sx, zy = cz * sx, zz = cx;
+    const { positions: p, normals: n, uvs } = m;
+    for (let k = 0, u = 0; k < p.length; k += 3, u += 2) {
+      const x = p[k]!, y = p[k + 1]!, z = p[k + 2]!, a = n[k]!, b = n[k + 1]!, c = n[k + 2]!;
+      this.vertex(xx * x + xy * y + tx, yx * x + yy * y + yz * z + ty, zx * x + zy * y + zz * z + tz, xx * a + xy * b, yx * a + yy * b + yz * c, zx * a + zy * b + zz * c, uvs[u]!, uvs[u + 1]!);
     }
     for (const idx of m.indices) this.i.push(idx + base);
+    const e = m.edges;
+    if (e) for (let k = 0; k < e.length; k += 3) this.e.push(xx * e[k]! + xy * e[k + 1]! + tx, yx * e[k]! + yy * e[k + 1]! + yz * e[k + 2]! + ty, zx * e[k]! + zy * e[k + 1]! + zz * e[k + 2]! + tz);
+  }
+
+  /** Apply `f` to every point from index `from` on, and `g` to its normal (for placements append cannot express). */
+  warp(from: { v: number; e: number }, f: (p: [number, number, number]) => [number, number, number], g = f): void {
+    for (let k = from.v * 3; k < this.p.length; k += 3) {
+      [this.p[k], this.p[k + 1], this.p[k + 2]] = f([this.p[k]!, this.p[k + 1]!, this.p[k + 2]!]);
+      [this.n[k], this.n[k + 1], this.n[k + 2]] = g([this.n[k]!, this.n[k + 1]!, this.n[k + 2]!]);
+    }
+    for (let k = from.e; k < this.e.length; k += 3) [this.e[k], this.e[k + 1], this.e[k + 2]] = f([this.e[k]!, this.e[k + 1]!, this.e[k + 2]!]);
+  }
+
+  /** Where the next append will start, for `warp`. */
+  mark(): { v: number; e: number } {
+    return { v: this.count, e: this.e.length };
   }
 
   done(): MeshData {
     const positions = new Float32Array(this.p);
-    let cx = 0, cy = 0, cz = 0;
-    const n = positions.length / 3 || 1;
-    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (let k = 0; k < positions.length; k += 3) {
-      for (let a = 0; a < 3; a++) {
-        lo[a] = Math.min(lo[a]!, positions[k + a]!);
-        hi[a] = Math.max(hi[a]!, positions[k + a]!);
-      }
+      const x = positions[k]!, y = positions[k + 1]!, z = positions[k + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
     }
-    if (!positions.length) lo = hi = [0, 0, 0];
-    cx = (lo[0]! + hi[0]!) / 2; cy = (lo[1]! + hi[1]!) / 2; cz = (lo[2]! + hi[2]!) / 2;
-    let r = 0;
-    for (let k = 0; k < positions.length; k += 3) r = Math.max(r, Math.hypot(positions[k]! - cx, positions[k + 1]! - cy, positions[k + 2]! - cz));
-    void n;
-    return { positions, normals: new Float32Array(this.n), uvs: new Float32Array(this.t), indices: new Uint32Array(this.i), bounds: [cx, cy, cz, r] };
+    if (!positions.length) x0 = y0 = z0 = x1 = y1 = z1 = 0;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+    let r2 = 0;
+    for (let k = 0; k < positions.length; k += 3) r2 = Math.max(r2, (positions[k]! - cx) ** 2 + (positions[k + 1]! - cy) ** 2 + (positions[k + 2]! - cz) ** 2);
+    return { positions, normals: new Float32Array(this.n), uvs: new Float32Array(this.t), indices: new Uint32Array(this.i), bounds: [cx, cy, cz, Math.sqrt(r2)], edges: new Float32Array(this.e) };
+  }
+}
+
+/** Cosine of the crease angle: neighbouring side walls that turn by less than this are shaded as one curve. */
+const SMOOTH = Math.cos((28 * Math.PI) / 180);
+
+/** Default chamfer for a part of thickness w: enough to catch the light, never enough to change its shape. */
+export const chamferFor = (w: number) => Math.min(0.035, w * 0.16);
+
+/** Unit outward normals of each edge of a counter-clockwise outline. */
+function edgeNormals(outline: [number, number][]): [number, number][] {
+  return outline.map(([x0, y0], k) => {
+    const [x1, y1] = outline[(k + 1) % outline.length]!;
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+    return [(y1 - y0) / l, -(x1 - x0) / l];
+  });
+}
+
+/**
+ * The side of an extrusion: walls from z0 to z1, smooth where the outline is a curve and creased at corners,
+ * with chamfers that step in to the two inner outlines (`inset`, at the faces). Records the feature lines.
+ */
+function sideWalls(b: Builder, outline: [number, number][], inset: [number, number][], z0: number, z1: number, c: number): void {
+  const n = outline.length;
+  const en = edgeNormals(outline);
+  const q = Math.SQRT1_2;
+  // One wall strip of edge k: between heights za and zb, on the outline or its inset, with normals tilted by nz.
+  const strip = (a0: [number, number], a1: [number, number], za: number, b1: [number, number], b0: [number, number], zb: number, x0: number, y0: number, x1: number, y1: number, s: number, nz: number) =>
+    b.quad(b.vertex(a0[0], a0[1], za, x0 * s, y0 * s, nz), b.vertex(a1[0], a1[1], za, x1 * s, y1 * s, nz), b.vertex(b1[0], b1[1], zb, x1 * s, y1 * s, nz), b.vertex(b0[0], b0[1], zb, x0 * s, y0 * s, nz));
+  // Whether the corner before edge k is shallow enough to shade as a curve, and how sharply it turns.
+  const turn = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    const p = en[(k + n - 1) % n]!, c = en[k]!;
+    turn[k] = p[0] * c[0] + p[1] * c[1];
+  }
+  for (let k = 0; k < n; k++) {
+    const k1 = (k + 1) % n;
+    const p0 = outline[k]!, p1 = outline[k1]!, i0 = inset[k]!, i1 = inset[k1]!;
+    const [ex, ey] = en[k]!;
+    let x0 = ex, y0 = ey, x1 = ex, y1 = ey;
+    if (turn[k]! >= SMOOTH) {
+      const p = en[(k + n - 1) % n]!, l = Math.hypot(p[0] + ex, p[1] + ey) || 1;
+      x0 = (p[0] + ex) / l; y0 = (p[1] + ey) / l;
+    }
+    if (turn[k1]! >= SMOOTH) {
+      const p = en[k1]!, l = Math.hypot(p[0] + ex, p[1] + ey) || 1;
+      x1 = (p[0] + ex) / l; y1 = (p[1] + ey) / l;
+    }
+    strip(p0, p1, z0 + c, p1, p0, z1 - c, x0, y0, x1, y1, 1, 0);
+    if (c > 0) {
+      strip(p0, p1, z1 - c, i1, i0, z1, x0, y0, x1, y1, q, q);
+      strip(i0, i1, z0, p1, p0, z0 + c, x0, y0, x1, y1, q, -q);
+    }
+    b.line(p0[0], p0[1], z1, p1[0], p1[1], z1);
+    b.line(p0[0], p0[1], z0, p1[0], p1[1], z0);
+    if (turn[k]! < 0.6) b.line(p0[0], p0[1], z0, p0[0], p0[1], z1);
   }
 }
 
@@ -98,16 +179,20 @@ export class Builder {
  * once: gears, cams, discs, ratchets) between z = -w/2 and z = +w/2, with an optional circular bore.
  * Points must go counter-clockwise.
  */
-export function extrudeStar(outline: [number, number][], w: number, bore = 0, b = new Builder()): Builder {
+export function extrudeStar(outline: [number, number][], w: number, bore = 0, b = new Builder(), chamfer = chamferFor(w)): Builder {
   const n = outline.length;
   const z0 = -w / 2, z1 = w / 2;
+  const inset = outline.map(([x, y]) => {
+    const f = 1 - chamfer / Math.max(chamfer * 2, Math.hypot(x, y));
+    return [x * f, y * f] as [number, number];
+  });
   // Faces (front +z and back -z): a ring of quads between the bore and the outline, or a fan.
   for (const [z, nz] of [[z1, 1], [z0, -1]] as const) {
     const ring: number[] = [], inner: number[] = [];
-    for (const [x, y] of outline) {
-      ring.push(b.vertex(x, y, z, 0, 0, nz));
+    for (const [x, y] of inset) {
+      ring.push(b.vertex(x, y, z, 0, 0, nz, 1));
       const a = Math.atan2(y, x);
-      inner.push(b.vertex(bore * Math.cos(a), bore * Math.sin(a), z, 0, 0, nz));
+      inner.push(b.vertex(bore * Math.cos(a), bore * Math.sin(a), z, 0, 0, nz, 1));
     }
     for (let k = 0; k < n; k++) {
       const k1 = (k + 1) % n;
@@ -115,11 +200,7 @@ export function extrudeStar(outline: [number, number][], w: number, bore = 0, b 
       else b.quad(inner[k]!, inner[k1]!, ring[k1]!, ring[k]!);
     }
   }
-  // Side walls, flat per edge.
-  for (let k = 0; k < n; k++) {
-    const [x0, y0] = outline[k]!, [x1, y1] = outline[(k + 1) % n]!;
-    b.flatQuad([x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]);
-  }
+  sideWalls(b, outline, inset, z0, z1, chamfer);
   if (bore > 0) {
     // The bore wall, smooth, facing inwards.
     const seg = n;
@@ -132,6 +213,9 @@ export function extrudeStar(outline: [number, number][], w: number, bore = 0, b 
     for (let k = 0; k < seg; k++) {
       const k1 = (k + 1) % seg;
       b.quad(idx[2 * k]!, idx[2 * k + 1]!, idx[2 * k1 + 1]!, idx[2 * k1]!);
+      const o0 = idx[2 * k]! * 3, o1 = idx[2 * k1]! * 3;
+      b.line(b.p[o0]!, b.p[o0 + 1]!, z0, b.p[o1]!, b.p[o1 + 1]!, z0);
+      b.line(b.p[o0]!, b.p[o0 + 1]!, z1, b.p[o1]!, b.p[o1 + 1]!, z1);
     }
   }
   return b;
@@ -201,30 +285,63 @@ export function disc(r: number, w: number, bore = 0, seg = 48): MeshData {
 }
 
 /**
- * Surface of revolution about the y axis. `profile` is a list of (radius, y) points; each segment is
- * shaded flat along the profile and smooth around the axis.
+ * Surface of revolution about the y axis. `profile` is a list of (radius, y) points; it is smooth around the
+ * axis, smooth along the profile where the profile bends gently, and creased where it turns a corner.
  */
 export function lathe(profile: [number, number][], seg = 40, b = new Builder()): Builder {
-  for (let k = 0; k < profile.length - 1; k++) {
-    const [r0, y0] = profile[k]!, [r1, y1] = profile[k + 1]!;
+  const m = profile.length;
+  const sn: [number, number][] = [];
+  for (let k = 0; k < m - 1; k++) {
     // Normal of the profile segment in the (r, y) plane.
-    let nr = y1 - y0, ny = -(r1 - r0);
+    const nr = profile[k + 1]![1] - profile[k]![1], ny = -(profile[k + 1]![0] - profile[k]![0]);
     const l = Math.hypot(nr, ny) || 1;
-    nr /= l; ny /= l;
+    sn.push([nr / l, ny / l]);
+  }
+  const normal = (v: number, k: number): [number, number] => {
+    const a = sn[v - 1], c = sn[v];
+    if (!a || !c || a[0] * c[0] + a[1] * c[1] < SMOOTH) return sn[k]!;
+    const l = Math.hypot(a[0] + c[0], a[1] + c[1]) || 1;
+    return [(a[0] + c[0]) / l, (a[1] + c[1]) / l];
+  };
+  let lastRing = Infinity;
+  for (let k = 0; k < m - 1; k++) {
+    const [r0, y0] = profile[k]!, [r1, y1] = profile[k + 1]!;
+    const n0 = normal(k, k), n1 = normal(k + 1, k);
     const ring: number[] = [];
     for (let s = 0; s <= seg; s++) {
-      const a = (s / seg) * TAU, c = Math.cos(a), sn = Math.sin(a);
-      ring.push(b.vertex(r0 * c, y0, r0 * sn, nr * c, ny, nr * sn), b.vertex(r1 * c, y1, r1 * sn, nr * c, ny, nr * sn));
+      const a = (s / seg) * TAU, c = Math.cos(a), sa = Math.sin(a);
+      ring.push(b.vertex(r0 * c, y0, r0 * sa, n0[0] * c, n0[1], n0[0] * sa), b.vertex(r1 * c, y1, r1 * sa, n1[0] * c, n1[1], n1[0] * sa));
     }
     // Counter-clockwise seen from outside: up the profile, then round.
     for (let s = 0; s < seg; s++) b.quad(ring[2 * s]!, ring[2 * s + 1]!, ring[2 * s + 3]!, ring[2 * s + 2]!);
+    // One inked ring per corner (the two lines of a small chamfer would only blur into each other).
+    const prev = sn[k - 1];
+    if (prev && r0 > 0 && prev[0] * sn[k]![0] + prev[1] * sn[k]![1] < 0.78 && Math.abs(y0 - lastRing) > 0.06) {
+      lastRing = y0;
+      for (let s = 0; s < seg; s++) {
+        const a = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
+        b.line(r0 * Math.cos(a), y0, r0 * Math.sin(a), r0 * Math.cos(a1), y0, r0 * Math.sin(a1));
+      }
+    }
   }
   return b;
 }
 
-/** A closed cylinder along y from y0 to y1. */
+/** A sphere of radius r about the origin. */
+export function sphere(r: number, seg = 24): MeshData {
+  const n = seg / 2;
+  return lathe(Array.from({ length: n + 1 }, (_, k) => [r * Math.sin((k / n) * Math.PI), -r * Math.cos((k / n) * Math.PI)] as [number, number]), seg).done();
+}
+
+/** A turned pillar of height h standing on y = 0: a foot, a waist and a cap, as clockmakers made them. */
+export function pillar(h: number, r = 0.13): MeshData {
+  return lathe([[0, 0], [2 * r, 0], [2 * r, 0.9 * r], [1.25 * r, 1.4 * r], [r, 2.5 * r], [1.35 * r, 3.1 * r], [r, 3.7 * r], [0.85 * r, h * 0.55], [r, h - 2.4 * r], [1.5 * r, h - 1.6 * r], [r, h - 0.8 * r], [1.2 * r, h], [0, h]], 24).done();
+}
+
+/** A closed cylinder along y from y0 to y1, its ends chamfered. */
 export function cylinderY(r: number, y0: number, y1: number, seg = 32): MeshData {
-  return lathe([[0, y0], [r, y0], [r, y1], [0, y1]], seg).done();
+  const c = Math.min(0.03, r * 0.2, (y1 - y0) * 0.2);
+  return lathe([[0, y0], [r - c, y0], [r, y0 + c], [r, y1 - c], [r - c, y1], [0, y1]], seg).done();
 }
 
 /** A closed cylinder along z, centred on the origin, length `len`. */
@@ -239,33 +356,61 @@ export function rotateToZ(m: MeshData): MeshData {
   return b.done();
 }
 
-/** An axis-aligned box centred on (cx, cy, cz). */
-export function box(w: number, h: number, d: number, cx = 0, cy = 0, cz = 0, b = new Builder()): Builder {
-  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-  b.flatQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
-  b.flatQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
-  b.flatQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
-  b.flatQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
-  b.flatQuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]);
-  b.flatQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+/** An axis-aligned box centred on (cx, cy, cz), with chamfered edges. */
+export function box(w: number, h: number, d: number, cx = 0, cy = 0, cz = 0, b = new Builder(), chamfer = Math.min(0.04, 0.14 * Math.min(w, h, d))): Builder {
+  const H = [w / 2, h / 2, d / 2], C = [cx, cy, cz], c = chamfer;
+  // A corner point: signs of the three axes, and which axis (if any) keeps its full extent.
+  const P = (s: number[], full: number): [number, number, number] => [0, 1, 2].map((a) => C[a]! + s[a]! * (H[a]! - (a === full ? 0 : c))) as [number, number, number];
+  const quadOut = (pts: [number, number, number][], out: number[]) => {
+    const [p, q, r] = pts as [[number, number, number], [number, number, number], [number, number, number]];
+    const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    const nx = u[1]! * v[2]! - u[2]! * v[1]!, ny = u[2]! * v[0]! - u[0]! * v[2]!, nz = u[0]! * v[1]! - u[1]! * v[0]!;
+    if (nx * out[0]! + ny * out[1]! + nz * out[2]! < 0) pts.reverse();
+    const l = Math.hypot(out[0]!, out[1]!, out[2]!);
+    const idx = pts.map((t) => b.vertex(t[0], t[1], t[2], out[0]! / l, out[1]! / l, out[2]! / l));
+    if (idx.length === 4) b.quad(idx[0]!, idx[1]!, idx[2]!, idx[3]!);
+    else b.tri(idx[0]!, idx[1]!, idx[2]!);
+  };
+  const S = [-1, 1];
+  for (let a = 0; a < 3; a++) {
+    const u = (a + 1) % 3, v = (a + 2) % 3;
+    const sg = (sa: number, su: number, sv: number) => {
+      const s = [0, 0, 0];
+      s[a] = sa; s[u] = su; s[v] = sv;
+      return s;
+    };
+    for (const sa of S) quadOut([P(sg(sa, -1, -1), a), P(sg(sa, 1, -1), a), P(sg(sa, 1, 1), a), P(sg(sa, -1, 1), a)], sg(sa, 0, 0));
+    // The four edges parallel to axis a: a chamfer strip and an inked line each.
+    for (const su of S)
+      for (const sv of S) {
+        const lo = sg(-1, su, sv), hi = sg(1, su, sv);
+        if (c > 0) quadOut([P(lo, u), P(hi, u), P(hi, v), P(lo, v)], sg(0, su, sv));
+        b.line(cx + lo[0]! * H[0]!, cy + lo[1]! * H[1]!, cz + lo[2]! * H[2]!, cx + hi[0]! * H[0]!, cy + hi[1]! * H[1]!, cz + hi[2]! * H[2]!);
+      }
+  }
+  if (c > 0) for (const x of S) for (const y of S) for (const z of S) quadOut([P([x, y, z], 0), P([x, y, z], 1), P([x, y, z], 2)], [x, y, z]);
   return b;
 }
 
 /**
  * Extrude any simple polygon (counter-clockwise, no holes) along z by `w`, centred on z = 0. Faces are
- * triangulated by ear clipping. Used for levers, plates and frames.
+ * triangulated by ear clipping; edges are chamfered. Used for levers, plates and frames.
  */
-export function extrudePolygon(outline: [number, number][], w: number, b = new Builder()): Builder {
-  const tris = earClip(outline);
+export function extrudePolygon(outline: [number, number][], w: number, b = new Builder(), chamfer = chamferFor(w)): Builder {
+  const en = edgeNormals(outline);
+  const n = outline.length;
+  const inset = outline.map(([x, y], k) => {
+    // Step in along the mitre of the two edges that meet here (limited at very sharp corners).
+    const [ax, ay] = en[(k + n - 1) % n]!, [bx, by] = en[k]!;
+    const s = chamfer / Math.max(0.35, 1 + ax * bx + ay * by);
+    return [x - (ax + bx) * s, y - (ay + by) * s] as [number, number];
+  });
+  const tris = earClip(inset);
   for (const [z, nz] of [[w / 2, 1], [-w / 2, -1]] as const) {
-    const idx = outline.map(([x, y]) => b.vertex(x, y, z, 0, 0, nz));
+    const idx = inset.map(([x, y]) => b.vertex(x, y, z, 0, 0, nz));
     for (const [p, q, r] of tris) nz > 0 ? b.tri(idx[p]!, idx[q]!, idx[r]!) : b.tri(idx[p]!, idx[r]!, idx[q]!);
   }
-  const n = outline.length;
-  for (let k = 0; k < n; k++) {
-    const [x0, y0] = outline[k]!, [x1, y1] = outline[(k + 1) % n]!;
-    b.flatQuad([x0, y0, -w / 2], [x1, y1, -w / 2], [x1, y1, w / 2], [x0, y0, w / 2]);
-  }
+  sideWalls(b, outline, inset, -w / 2, w / 2, chamfer);
   return b;
 }
 

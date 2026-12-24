@@ -216,7 +216,7 @@ A star with <Var name="Q" value={5} min={0.01} max={100} log /> ×10⁴⁸ ionis
 <Aside>Drag the orange numbers. Push $n$ down toward the diffuse ISM value of ~1 cm⁻³ and watch $R_S$ balloon to hundreds of parsecs — real O stars in low-density gas really do produce enormous, faint ionised bubbles.</Aside>
 
 <Sim name="ism-stromgren" minHeight={420}>
-**Strömgren sphere, to scale.** Choose a spectral type (sets $Q$ and the star's colour) and drag the ambient density. The dashed circle marks the Orion Nebula's real size (≈1.2 pc) for comparison. Ionisation fronts are not perfectly sharp in reality — a thin transition layer, typically much smaller than $R_S$, separates fully ionised from fully neutral gas, which is why the "sharp edge" assumption in the derivation works as well as it does.
+**Strömgren sphere, to scale.** Choose a spectral type (sets $Q$ and the star's colour) and drag the ambient density. Inside, oxygen near the star glows blue-green and hydrogen red, brightest where the line of sight through the ball is longest; the dark patches are dust. The dashed circle marks the Orion Nebula's real size (≈1.2 pc) for comparison. Ionisation fronts are not perfectly sharp in reality — a thin transition layer, typically much smaller than $R_S$, separates fully ionised from fully neutral gas, which is why the "sharp edge" assumption in the derivation works as well as it does.
 </Sim>
 
 <Aside>**Recombination lines.** Every recombination cascades the electron down through the atom's energy levels, and each downward jump emits a photon at a specific wavelength — H$\alpha$ (656.3 nm) is the strongest visible one, which is why H II regions glow pink-red in visible-light images. Radio recombination lines and free–free (bremsstrahlung) radio emission trace the same ionised gas even through the dust that blocks H$\alpha$.</Aside>
@@ -308,7 +308,7 @@ $$
 </KeyEq>
 
 <Sim name="ism-sedov" minHeight={420}>
-**Sedov–Taylor blast wave.** Drag the energy and ambient-density sliders, or the time slider (also draggable directly on the R–t plot). The shell colour flips from orange to red once the remnant's age exceeds its estimated cooling time — the point where the adiabatic assumption behind the $t^{2/5}$ law starts to break down and the remnant enters a radiative, momentum-conserving stage instead.
+**Sedov–Taylor blast wave.** Drag the energy and ambient-density sliders, or the time slider (also draggable directly on the R–t plot). While the gas is hot, most of the light comes from just behind the shock, so the bubble shows a bright rim (this is the Sedov density profile, seen in projection). Around the estimated cooling time the shell turns into cold, glowing filaments and the label goes red: the point where the adiabatic assumption behind the $t^{2/5}$ law starts to break down and the remnant enters a radiative, momentum-conserving stage instead.
 </Sim>
 
 A single remnant fades within a few $\times10^5$ years, but massive stars are born in clusters and die together (their main-sequence lifetimes are all a few Myr — see [Chapter 14](/ch/main-sequence/)), so their supernovae overlap in space and time, merging into **superbubbles** hundreds of parsecs across. This is the direct source of the hot ionised medium: without a steady drumbeat of supernovae, the hot phase would simply cool and vanish within its cooling time (mostly $10^5$–$10^7$ yr, depending on density), rather than persisting as ~30–70% of the ISM's volume as observed.

@@ -3,11 +3,11 @@
 // rendered star (blackbody colour, pulsation, PN shell / SN flash), and a schematic
 // cross-section of composition layers and burning shells (Kippenhahn-like, not to scale).
 
+import { drawBackdrop, drawNebula, drawStar } from '../lib/ui/astro';
 import { defineSim, Loop, createStage } from '../lib/runtime/sim';
 import { Panel, fmt } from '../lib/ui/controls';
 import { Plot } from '../lib/ui/plot';
 import { palette, onThemeChange } from '../lib/ui/theme';
-import { blackbodyCSS } from '../lib/physics/blackbody';
 import { stateAt, totalAge, phaseLabel, hrCurve, FLASH_THRESHOLD_MSUN, type PhaseId } from './giants/tracks';
 
 const AU_PER_RSUN = 6.957e8 / 1.495978707e11;
@@ -129,10 +129,8 @@ export default defineSim({
       const st = stateAt(mass, s);
       const { width: W, height: H, dpr } = starStage;
       starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      starCtx.clearRect(0, 0, W, H);
+      drawBackdrop(starCtx, W, H, 0.7);
       const Teff = 10 ** st.logT;
-      const col = blackbodyCSS(Teff, 1);
-      const colFade = blackbodyCSS(Teff, 0);
       // log-zoomed apparent radius: map log10(R) in [-2, 3.2] to pixel radius
       const logR = Math.log10(Math.max(st.R, 1e-6));
       const t = (logR + 2) / 5.2;
@@ -161,24 +159,14 @@ export default defineSim({
       } else if (isFinalLow) {
         // expanding planetary nebula shell around a small hot WD
         const shellR = 20 + st.phaseFrac * Math.min(W, H) * 0.42;
-        starCtx.strokeStyle = "#7cb7ff";
-        starCtx.globalAlpha = Math.max(0.15, 0.6 - st.phaseFrac * 0.4);
-        starCtx.lineWidth = 6;
-        starCtx.beginPath(); starCtx.ellipse(cx, cy, shellR, shellR * 0.72, 0, 0, Math.PI * 2); starCtx.stroke();
-        starCtx.globalAlpha = 1;
-        const g = starCtx.createRadialGradient(cx, cy, 0, cx, cy, 6);
-        g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,0)');
-        starCtx.fillStyle = g;
-        starCtx.beginPath(); starCtx.arc(cx, cy, 6, 0, Math.PI * 2); starCtx.fill();
+        starCtx.save();
+        starCtx.translate(cx, cy); starCtx.scale(1, 0.8);
+        drawNebula(starCtx, 0, 0, shellR, Math.max(0.12, 0.95 - st.phaseFrac * 0.7));
+        starCtx.restore();
+        drawStar(starCtx, cx, cy, 2.5, Teff, { glow: 5 });
       } else {
-        const g = starCtx.createRadialGradient(cx, cy, 0, cx, cy, pxR);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.15, col);
-        g.addColorStop(1, colFade);
-        starCtx.fillStyle = g;
-        starCtx.beginPath(); starCtx.arc(cx, cy, Math.max(2, pxR), 0, Math.PI * 2); starCtx.fill();
-        starCtx.strokeStyle = 'rgba(255,255,255,0.25)'; starCtx.lineWidth = 1;
-        starCtx.beginPath(); starCtx.arc(cx, cy, Math.max(2, pxR), 0, Math.PI * 2); starCtx.stroke();
+        // a giant's few, huge convection cells against a dwarf's fine granulation
+        drawStar(starCtx, cx, cy, Math.max(2, pxR), Teff, { cells: st.R > 80 ? 3 : st.R > 8 ? 6 : 14, texture: st.R > 8 ? 0.8 : 0.3, glow: 1.7 });
       }
       starCtx.fillStyle = '#b9b6ae';
       starCtx.font = '12px JetBrains Mono, ui-monospace, monospace';

@@ -1,20 +1,16 @@
-// Derivatives are taken after the geodesic loop, where every invocation of a quad has reconverged.
-diagnostic(off, derivative_uniformity);
-
-// Chapter 19 flagship: per-pixel Schwarzschild null-geodesic ray tracer.
+// Chapter 19 flagship: Schwarzschild ray tracer, one table look-up per ray.
 //
 // Units: r_s = 2GM/c² = 1, c = 1. Photon sphere at r = 1.5, ISCO at r = 3.
-// We integrate the photon's *spatial path* with the Cartesian form of the Binet equation
-//     d²x/dλ² = −(3/2) h² x / r⁵,   h = |x × dx/dλ|  (conserved)
-// whose orbits r(φ) are exactly Schwarzschild null geodesics (u'' + u = (3/2) u², u = 1/r).
-// λ is not an affine parameter, but we only need the shape of the path.
+// A ray lies in the plane of the hole, the camera and the line of sight, and its shape u(φ) = 1/r depends only
+// on the angle ψ between the line of sight and the direction to the hole. raytable.ts integrates the geodesics
+// for about a thousand values of ψ; here each ray looks up where it crosses the disk and which way it escapes.
 
 struct U {
   eye: vec4f,    // xyz camera position, w = tan(fov/2)
   right: vec4f,  // xyz, w = aspect
   up: vec4f,     // xyz, w = time (s)
-  fwd: vec4f,    // xyz, w = max steps
-  prm: vec4f,    // x = step factor k (dλ = k·r), y = T_peak (K), z = exposure, w = escape radius
+  fwd: vec4f,    // xyz, w = samples per pixel
+  prm: vec4f,    // x = ψ_c (angular radius of the shadow), y = T_peak (K), z = image height (px), w = -
   disk: vec4f,   // x = r_in, y = r_out, z = flux normalisation, w = camera distance
   src: vec4f,    // xyz background-galaxy direction, w = on
   flags: vec4f,  // lensing, disk, doppler, grav. redshift
@@ -23,6 +19,7 @@ struct U {
 
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> bb: array<vec4f>; // 256-entry blackbody chroma LUT, log T ∈ [1e3, 4e4] K
+@group(0) @binding(2) var rays: texture_2d<f32>;           // u(ψ, φ/φ_end); last row = φ_end (raytable.ts)
 
 const PI = 3.14159265;
 
@@ -68,7 +65,7 @@ fn bbColor(T: f32) -> vec3f {
 // ---------- background sky ----------
 // Stars are points, so each one is drawn as a ~1-pixel spot *in the image*, whatever the lensing does
 // to the sky behind it. J = (∂d/∂x, ∂d/∂y) is the screen-space Jacobian of the escaped direction
-// (from derivatives); solving J·δ = Δ gives the star's offset δ in pixels. Its brightness is multiplied
+// (from the neighbouring pixels' rays); solving J·δ = Δ gives the star's offset δ in pixels. Its brightness is multiplied
 // by the lensing magnification μ = (unlensed pixel solid angle) / |∂d/∂x × ∂d/∂y|.
 struct Foot { jx: vec3f, jy: vec3f, gram: vec3f, idet: f32, mu: f32 };
 
@@ -76,7 +73,7 @@ fn starLayer(d: vec3f, s: f32, ft: Foot) -> vec3f {
   let q = d * s;
   let cell = floor(q);
   let h = hash3(cell);
-  if (h < 0.88) { return vec3f(0.0); }
+  if (h < 0.93) { return vec3f(0.0); }
   let jit = vec3f(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) - 0.5;
   let c = normalize(cell + 0.5 + jit * 0.6);
   let dl = c - d;
@@ -86,7 +83,7 @@ fn starLayer(d: vec3f, s: f32, ft: Foot) -> vec3f {
   let a = (ft.gram.z * rx - ft.gram.y * ry) * ft.idet;
   let b = (ft.gram.x * ry - ft.gram.y * rx) * ft.idet;
   let w = exp(-(a * a + b * b) * 1.1);
-  let br = pow((h - 0.88) / 0.12, 6.0) * 9.0 + 0.012;
+  let br = pow((h - 0.93) / 0.07, 9.0) * 7.0 + 0.015; // many faint, few bright
   let T = 2800.0 + 22000.0 * pow(hash3(cell + 9.1), 3.0);
   return bbColor(T) * br * w * ft.mu;
 }
@@ -108,8 +105,8 @@ fn sky(d: vec3f, ft: Foot) -> vec3f {
     let band = exp(-pow(dot(d, normalize(vec3f(0.35, -0.45, 0.82))), 2.0) * 7.0);
     let n1 = fbm(d * 3.0);
     let n2 = fbm(d * 7.0 + 4.0);
-    c += (vec3f(0.42, 0.20, 0.55) * n1 * n1 * 1.4 + vec3f(0.10, 0.22, 0.40) * n2 * n2) * band * 0.35;
-    c += vec3f(0.006, 0.007, 0.012);
+    c += (vec3f(0.42, 0.20, 0.55) * n1 * n1 * 1.4 + vec3f(0.10, 0.22, 0.40) * n2 * n2) * band * 0.075;
+    c += vec3f(0.0008, 0.001, 0.002);
     // fade the point stars where one pixel covers several star cells (near the shadow edge)
     let fp = max(length(ft.jx), length(ft.jy));
     c += starLayer(d, 70.0, ft) * (1.0 - smoothstep(1.0, 3.0, fp * 70.0));
@@ -135,7 +132,7 @@ fn flowTex(r: f32, phi: f32, om: f32) -> f32 {
   let f1 = fract(t / P);
   let f2 = fract(t / P + 0.5);
   let w1 = 1.0 - abs(2.0 * f1 - 1.0);
-  let lr = log(r) * 9.0;
+  let lr = log(r) * 13.0;
   let a1 = phi - om * f1 * P * 14.0;
   let a2 = phi - om * f2 * P * 14.0;
   let n1 = fbm(vec3f(cos(a1) * 2.2, sin(a1) * 2.2, lr));
@@ -158,79 +155,126 @@ fn diskEmit(pc: vec3f, lam: f32) -> vec4f {
   let Tobs = g * T;
   let I = pow(Tobs / u.prm.y, 4.0); // bolometric: I_obs = g⁴ I_emit
   let tex = flowTex(r, atan2(pc.y, pc.x), om);
-  let a = clamp(smoothstep(rout, rout * 0.6, r) * (0.35 + 0.9 * tex), 0.0, 0.97);
-  return vec4f(bbColor(Tobs) * I * (0.25 + 1.5 * tex * tex) * a, a);
+  let a = clamp(smoothstep(rout, rout * 0.6, r) * smoothstep(rin, rin * 1.03, r) * (0.35 + 0.9 * tex), 0.0, 0.97);
+  // fine filaments, sheared along the orbit, on top of the broad clumps
+  let glow = 0.12 + 2.4 * tex * tex * tex;
+  return vec4f(bbColor(Tobs) * I * glow * a, a);
 }
 
-// ---------- geodesic integration ----------
-fn accel(p: vec3f, k: f32) -> vec3f {
-  let r2 = dot(p, p);
-  return -k * p / (r2 * r2 * sqrt(r2)); // k = (3/2) h²
+// ---------- geodesics, by table ----------
+struct Ray {
+  e1: vec3f, e2: vec3f, // orthonormal basis of the ray's plane: e1 towards the camera, e2 the way it sets off
+  col: f32,             // column of the table
+  psi: f32,             // angle from the hole's direction
+  end: f32,             // φ swept when it reaches infinity or the horizon
+  escapes: bool,
+};
+
+fn column(psi: f32) -> f32 {
+  let c = u.prm.x;
+  let n = f32(textureDimensions(rays).x / 2u) - 1.0;
+  if (psi < c) { return n * (1.0 - pow(1.0 - psi / c, 1.0 / 3.0)); }
+  return n + 1.0 + n * pow((psi - c) / (PI - c), 1.0 / 3.0);
 }
 
-fn rk4(p: ptr<function, vec3f>, v: ptr<function, vec3f>, dt: f32, k: f32) {
-  let p0 = *p; let v0 = *v;
-  let a1 = accel(p0, k);
-  let a2 = accel(p0 + 0.5 * dt * v0, k);
-  let a3 = accel(p0 + 0.5 * dt * v0 + 0.25 * dt * dt * a1, k);
-  let a4 = accel(p0 + dt * v0 + 0.5 * dt * dt * a2, k);
-  *p = p0 + dt * v0 + dt * dt / 6.0 * (a1 + a2 + a3);
-  *v = v0 + dt / 6.0 * (a1 + 2.0 * a2 + 2.0 * a3 + a4);
+fn cell(c: f32, row: f32) -> f32 {
+  // bilinear, by hand (r32float textures are not filterable everywhere)
+  let i = vec2i(vec2f(c, row));
+  let f = vec2f(c, row) - vec2f(i);
+  let a = textureLoad(rays, i, 0).r;
+  let b = textureLoad(rays, i + vec2i(1, 0), 0).r;
+  if (f.y == 0.0) { return mix(a, b, f.x); }
+  let d = textureLoad(rays, i + vec2i(0, 1), 0).r;
+  let e = textureLoad(rays, i + vec2i(1, 1), 0).r;
+  return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
 }
 
-fn aces(x: vec3f) -> vec3f {
-  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3f(0.0), vec3f(1.0));
+fn castRay(n: vec3f) -> Ray {
+  var o: Ray;
+  o.e1 = u.eye.xyz / u.disk.w;
+  let c = dot(n, o.e1);
+  let t = n - c * o.e1;
+  let s = length(t);
+  o.e2 = t / max(s, 1e-7);
+  let psi = atan2(s, -c);
+  o.psi = psi;
+  if (u.flags.x > 0.5) {
+    o.col = column(psi);
+    o.escapes = psi >= u.prm.x;
+    // keep the interpolation on one side of the shadow's edge
+    let W = f32(textureDimensions(rays).x);
+    o.col = select(min(o.col, W * 0.5 - 1.001), clamp(o.col, W * 0.5, W - 1.001), o.escapes);
+    o.end = cell(o.col, f32(textureDimensions(rays).y) - 1.0);
+  } else {
+    // flat space: straight lines, stopped by the horizon
+    let b = u.disk.w * s;
+    o.escapes = b > 1.0 || c > 0.0;
+    o.end = PI - psi;
+    if (!o.escapes) { o.end = asin(b) - psi; } // sin(ψ + φ) = b u
+    o.col = b;
+  }
+  return o;
+}
+
+/// 1/r after sweeping an angle φ.
+fn uAt(r: Ray, phi: f32) -> f32 {
+  if (u.flags.x > 0.5) { return cell(r.col, phi / r.end * (f32(textureDimensions(rays).y) - 2.0)); }
+  return sin(r.psi + phi) / r.col;
+}
+
+fn exitDir(r: Ray) -> vec3f { return cos(r.end) * r.e1 + sin(r.end) * r.e2; }
+
+fn lineOfSight(ndc: vec2f) -> vec3f {
+  return normalize(u.fwd.xyz + ndc.x * u.eye.w * u.right.w * u.right.xyz + ndc.y * u.eye.w * u.up.xyz);
 }
 
 @fragment fn fs(in: VO) -> @location(0) vec4f {
-  // Direction n in the static observer's local orthonormal frame.
-  let n = normalize(u.fwd.xyz + in.ndc.x * u.eye.w * u.right.w * u.right.xyz + in.ndc.y * u.eye.w * u.up.xyz);
-  let pix0 = length(cross(dpdx(n), dpdy(n)));                 // unlensed solid angle of this pixel
-  var p = u.eye.xyz;
-  let rc = length(p);
-  let rhat = p / rc;
-  let nr = dot(n, rhat);
-  let nt = n - nr * rhat;
-  let alpha = sqrt(max(1.0 - 1.0 / rc, 1e-4));
-  // Local → coordinate direction: dr/dφ picks up a factor √(1 − r_s/r) (only the direction matters).
-  var v = n;
-  if (u.flags.x > 0.5) { v = normalize(nr * alpha * rhat + nt); }
-  let hv = cross(p, v);
-  let k = 1.5 * dot(hv, hv) * u.flags.x;
-  // Photon's conserved L_z/E (for light travelling *towards* the camera, hence the minus sign).
-  let lam = -cross(p, n).z / alpha;
+  let px = 2.0 / u.prm.z;                      // one pixel, in units of ndc.y
+  let dx = vec2f(px / u.right.w, 0.0);
+  let dy = vec2f(0.0, px);
+  let alpha = sqrt(1.0 - 1.0 / u.disk.w);
+  let spp = i32(u.fwd.w);
+  // Rotated-grid sample positions: every sample has its own row and column.
+  var grid = array<vec2f, 4>(vec2f(-0.125, -0.375), vec2f(0.375, -0.125), vec2f(0.125, 0.375), vec2f(-0.375, 0.125));
 
   var col = vec3f(0.0);
-  var trans = 1.0;
-  var escaped = false;
-  let maxSteps = i32(u.fwd.w);
-  for (var i = 0; i < maxSteps; i++) {
-    let r = length(p);
-    if (r < 1.0) { break; }                                   // crossed the horizon
-    if (r > u.prm.w && dot(p, v) > 0.0) { escaped = true; break; }
-    let dt = u.prm.x * r;                                      // step ∝ r: fine near the hole, coarse far away
-    let p0 = p;
-    rk4(&p, &v, dt, k);
-    if (u.flags.y > 0.5 && p0.z * p.z < 0.0) {                 // crossed the equatorial plane
-      let pc = mix(p0, p, p0.z / (p0.z - p.z));
-      let e = diskEmit(pc, lam);
-      col += trans * e.rgb;
-      trans *= 1.0 - e.a;
-      if (trans < 0.02) { break; }
+  var through = 0.0; // share of the pixel's light that comes from the sky
+  var out: vec3f;
+  for (var k = 0; k < spp; k++) {
+    let o = select(grid[k % 4], vec2f(0.0), spp == 1);
+    let n = lineOfSight(in.ndc + o.x * dx + o.y * dy);
+    let ray = castRay(n);
+    var trans = 1.0;
+    if (u.flags.y > 0.5) {
+      // The ray's plane meets the disk's plane where z = 0: at φ₀, and every half turn after it.
+      var phi = atan2(-ray.e1.z, ray.e2.z);
+      if (phi < 0.0) { phi += PI; }
+      let lam = -cross(u.eye.xyz, n).z / alpha; // the photon's L_z/E, for light travelling towards the camera
+      for (var c = 0; c < 4 && phi < ray.end && trans > 0.02; c++) {
+        let e = diskEmit((cos(phi) * ray.e1 + sin(phi) * ray.e2) / max(uAt(ray, phi), 1e-4), lam);
+        col += trans * e.rgb;
+        trans *= 1.0 - e.a;
+        phi += PI;
+      }
     }
+    if (ray.escapes) { through += trans; out = exitDir(ray); }
   }
-  // Screen-space footprint of the escaped direction (control flow has reconverged after the loop).
-  let dOut = normalize(v);
-  var ft: Foot;
-  ft.jx = dpdx(dOut);
-  ft.jy = dpdy(dOut);
-  ft.gram = vec3f(dot(ft.jx, ft.jx), dot(ft.jx, ft.jy), dot(ft.jy, ft.jy));
-  ft.idet = 1.0 / max(ft.gram.x * ft.gram.z - ft.gram.y * ft.gram.y, 1e-24);
-  ft.mu = clamp(pix0 / max(length(cross(ft.jx, ft.jy)), 1e-12), 0.0, 25.0);
-  if (escaped) { col += trans * sky(dOut, ft); }
+  col /= f32(spp);
+  through /= f32(spp);
 
-  var c = aces(col * u.prm.z);
-  c = pow(c, vec3f(1.0 / 2.2));
-  c += (hash3(vec3f(in.pos.xy, u.up.w)) - 0.5) / 255.0; // dither
-  return vec4f(c, 1.0);
+  if (through > 0.002) {
+    let n = lineOfSight(in.ndc);
+    let nx = lineOfSight(in.ndc + dx);
+    let ny = lineOfSight(in.ndc + dy);
+    let r0 = castRay(n);
+    let d = select(out, exitDir(r0), r0.escapes);
+    var ft: Foot;
+    ft.jx = exitDir(castRay(nx)) - d;
+    ft.jy = exitDir(castRay(ny)) - d;
+    ft.gram = vec3f(dot(ft.jx, ft.jx), dot(ft.jx, ft.jy), dot(ft.jy, ft.jy));
+    ft.idet = 1.0 / max(ft.gram.x * ft.gram.z - ft.gram.y * ft.gram.y, 1e-24);
+    ft.mu = clamp(length(cross(nx - n, ny - n)) / max(length(cross(ft.jx, ft.jy)), 1e-12), 0.0, 25.0);
+    col += through * sky(d, ft);
+  }
+  return vec4f(col, 1.0);
 }

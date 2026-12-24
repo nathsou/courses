@@ -1,7 +1,10 @@
 /**
  * The WebGL2 renderer of the 3D view. Everything is instanced: line segments (screen-space quads with a glow profile and
  * dashes), point sprites for hits, frustum towers for calorimeter cells and cones for jets. The instance buffers are built
- * once per event (see glData.ts); a frame only sets uniforms and issues four instanced draw calls, allocating nothing.
+ * once per event (see glData.ts); a frame only sets uniforms and issues a handful of draw calls, allocating nothing.
+ *
+ * The detector itself is drawn as faintly glowing solids: hollow cylinders for the calorimeters, the coil and the muon
+ * stations, with a wedge cut away on the side of the reader so that the event inside stays in view.
  *
  * Highlighting is done in the shaders: every instance carries the id of its object, and a small R8 texture maps an id to its
  * state (normal, related, primary, dimmed), so hovering an object costs one 256-wide texture upload.
@@ -205,6 +208,41 @@ in vec4 vCol; in float vZ;
 out vec4 o;
 void main() { o = vec4(vCol.rgb, vCol.a * (0.5 + 0.8 * vZ)); }`;
 
+/** Vertices are (u, v, face): the outer and inner walls, the two ends and the two cut faces of a hollow cylinder. */
+const VOL_VS = /* glsl */ `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aUV;
+uniform mat4 uVP; uniform vec3 uSize; uniform float uCut;
+out vec3 vPos; out vec3 vN; out vec3 vP; out float vFace;
+const float OPEN = 0.95; // half the opening angle of the wedge, radians
+void main() {
+  float face = aUV.z, u = aUV.x, v = aUV.y;
+  float span = 6.2831853 - 2.0 * OPEN;
+  float phi = uCut + OPEN + (face < 3.5 ? u * span : (face < 4.5 ? 0.0 : span));
+  float r = face < 0.5 ? uSize.y : (face < 1.5 ? uSize.x : mix(uSize.x, uSize.y, face < 3.5 ? v : u));
+  float z = face < 1.5 || face > 3.5 ? mix(-uSize.z, uSize.z, v) : (face < 2.5 ? uSize.z : -uSize.z);
+  vec2 d = vec2(cos(phi), sin(phi));
+  vPos = vec3(r * d, z);
+  vN = face < 1.5 ? vec3(d, 0.0) : (face < 3.5 ? vec3(0.0, 0.0, 1.0) : vec3(-d.y, d.x, 0.0));
+  vP = vec3(phi, (r - uSize.x) / (uSize.y - uSize.x), z / uSize.z);
+  vFace = face;
+  gl_Position = uVP * vec4(vPos, 1.0);
+}`;
+const VOL_FS = /* glsl */ `#version 300 es
+precision highp float;
+in vec3 vPos; in vec3 vN; in vec3 vP; in float vFace;
+uniform vec3 uEye; uniform vec4 uCol; uniform float uLayers;
+out vec4 o;
+float line(float x) { float w = max(fwidth(x), 1e-4); return (1.0 - smoothstep(0.5 * w, 1.6 * w, abs(x - floor(x + 0.5)))) * (1.0 - smoothstep(0.2, 0.55, w)); }
+void main() {
+  vec3 v = normalize(uEye - vPos);
+  float mu = abs(dot(normalize(vN), v));
+  float I;
+  if (vFace < 1.5) I = 0.10 + 0.55 * pow(1.0 - mu, 2.5) + 0.05 * line(vPos.z / 435.0); // walls: glass-like, brightest edge on
+  else I = 0.34 + 0.22 * mu + (uLayers > 0.5 ? 0.42 * line(vP.y * uLayers) : 0.0);      // sections: the layers inside
+  o = vec4(uCol.rgb * I * uCol.a, 1.0);
+}`;
+
 const BG_VS = /* glsl */ `#version 300 es
 precision highp float;
 out vec2 vUV;
@@ -247,6 +285,11 @@ export class EventGL {
   private tw!: Prog;
   private cone!: Prog;
   private bg!: Prog;
+  private vol!: Prog;
+  private vaoVol!: WebGLVertexArrayObject;
+  private volVerts = 0;
+  /** Per volume: rIn, rOut, half-length, r, g, b, strength, number of layers. */
+  private volumes = new Float32Array(0);
   private vaoSeg!: WebGLVertexArrayObject;
   private vaoPt!: WebGLVertexArrayObject;
   private vaoTw!: WebGLVertexArrayObject;
@@ -276,7 +319,7 @@ export class EventGL {
     readonly canvas: HTMLCanvasElement,
     opts: { antialias?: boolean } = {},
   ) {
-    const gl = canvas.getContext('webgl2', { antialias: opts.antialias ?? false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    const gl = canvas.getContext('webgl2', { antialias: opts.antialias ?? devicePixelRatio < 1.5, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('WebGL2 is not available');
     this.gl = gl;
     this.init();
@@ -329,6 +372,7 @@ export class EventGL {
     this.tw = this.program(TW_VS, TW_FS, ['uVP', 'uFlip', 'uState', 'uHasSel', 'uNeutralDim']);
     this.cone = this.program(CONE_VS, CONE_FS, ['uVP', 'uState', 'uHasSel', 'uNeutralDim']);
     this.bg = this.program(BG_VS, BG_FS, ['uViewport']);
+    this.vol = this.program(VOL_VS, VOL_FS, ['uVP', 'uSize', 'uCut', 'uEye', 'uCol', 'uLayers']);
 
     this.bufSeg = gl.createBuffer()!;
     this.bufPt = gl.createBuffer()!;
@@ -402,6 +446,23 @@ export class EventGL {
     this.instAttr(2, 4, cs, 16);
     this.instAttr(3, 4, cs, 32);
 
+    // Hollow cylinder: walls and ends in many steps of φ, cut faces as single quads.
+    const vol: number[] = [];
+    for (let f = 0; f < 6; f++) {
+      const nu = f < 4 ? 96 : 1;
+      for (let i = 0; i < nu; i++) {
+        const a = i / nu, b = (i + 1) / nu;
+        vol.push(a, 0, f, b, 0, f, b, 1, f, a, 0, f, b, 1, f, a, 1, f);
+      }
+    }
+    this.volVerts = vol.length / 3;
+    const volBuf = this.staticBuffer(new Float32Array(vol));
+    this.vaoVol = gl.createVertexArray()!;
+    gl.bindVertexArray(this.vaoVol);
+    gl.bindBuffer(gl.ARRAY_BUFFER, volBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
     this.vaoEmpty = gl.createVertexArray()!;
     gl.bindVertexArray(null);
 
@@ -447,6 +508,14 @@ export class EventGL {
     upload(this.bufPt, pts.view());
     upload(this.bufTw, tw.view());
     upload(this.bufCone, co.view());
+    const g = scene.geometry, p = o.palette;
+    const vols: number[] = [];
+    const add = (rIn: number, rOut: number, L: number, c: readonly number[], strength: number, layers: number) => vols.push(rIn, rOut, L, c[0]!, c[1]!, c[2]!, strength, layers);
+    add(g.ecal.rIn, g.ecal.rOut, g.ecal.halfLength, p.caloEm.rgb, 0.2, 0);
+    add(g.hcal.rIn, g.hcal.rOut, g.hcal.halfLength, p.caloHad.rgb, 0.14, 9);
+    add(g.solenoid.r - 140, g.solenoid.r, g.solenoid.halfLength, [0.75, 0.82, 0.9], 0.09, 0);
+    for (const s of g.muon) add(s.r - 160, s.r, s.halfLength, p.muon.rgb, 0.055, 0);
+    this.volumes = new Float32Array(vols);
     this.stats.segments = seg.count;
     this.stats.points = pts.count;
     this.stats.towers = tw.count;
@@ -510,6 +579,21 @@ export class EventGL {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.stateTex);
     const neutral = 0.35;
+
+    // The detector's volumes: light only adds up, so their order does not matter.
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.vol.p);
+    gl.uniformMatrix4fv(this.vol.u.uVP!, false, cam.viewProj);
+    gl.uniform3f(this.vol.u.uEye!, cam.eye[0], cam.eye[1], cam.eye[2]);
+    gl.uniform1f(this.vol.u.uCut!, Math.atan2(cam.eye[1] - cam.target[1], cam.eye[0] - cam.target[0]));
+    gl.bindVertexArray(this.vaoVol);
+    const V = this.volumes, fade = this.hasSel ? 0.6 : 1;
+    for (let i = 0; i < V.length; i += 8) {
+      gl.uniform3f(this.vol.u.uSize!, V[i]!, V[i + 1]!, V[i + 2]!);
+      gl.uniform4f(this.vol.u.uCol!, V[i + 3]!, V[i + 4]!, V[i + 5]!, V[i + 6]! * fade);
+      gl.uniform1f(this.vol.u.uLayers!, V[i + 7]!);
+      gl.drawArrays(gl.TRIANGLES, 0, this.volVerts);
+    }
 
     // Towers: translucent, back faces culled.
     if (this.stats.towers > 0) {
@@ -606,8 +690,8 @@ export class EventGL {
     this.disposed = true;
     const gl = this.gl;
     for (const b of [this.bufSeg, this.bufPt, this.bufTw, this.bufCone, ...this.bufStatic]) gl.deleteBuffer(b);
-    for (const p of [this.seg, this.pt, this.tw, this.cone, this.bg]) gl.deleteProgram(p.p);
-    for (const v of [this.vaoSeg, this.vaoPt, this.vaoTw, this.vaoCone, this.vaoEmpty]) gl.deleteVertexArray(v);
+    for (const p of [this.seg, this.pt, this.tw, this.cone, this.bg, this.vol]) gl.deleteProgram(p.p);
+    for (const v of [this.vaoSeg, this.vaoPt, this.vaoTw, this.vaoCone, this.vaoVol, this.vaoEmpty]) gl.deleteVertexArray(v);
     gl.deleteTexture(this.stateTex);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

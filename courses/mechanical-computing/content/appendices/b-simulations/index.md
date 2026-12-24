@@ -8,7 +8,7 @@ Every machine in this course is drawn and animated in your browser from the cour
 
 ## Machines are state machines, not physics
 
-None of the machines is simulated with rigid-body physics. Each is a **logical model** (in `src/lib/mech/`): the Pascaline is an array of digits and a queue of steps and carries; Difference Engine No. 2 is columns of digits, half-cycles and a spiral of carries; the Analytical Engine is a store, a mill and a card reader. These models are pure TypeScript with no DOM, and the course's tests run them in Node: the Pascaline's long carries, the engine's staggered set-up, Note G's result, the planimeter's areas.
+None of the machines is simulated with rigid-body physics. Each is a **logical model** (in `src/lib/mech/`): the Pascaline is an array of digits, a stylus and a set of sautoirs, each lifted through an angle worked out from where its wheel's carry pins touch it; Difference Engine No. 2 is columns of digits, half-cycles and a spiral of carries; the Analytical Engine is a store, a mill and a card reader. These models are pure TypeScript with no DOM, and the course's tests run them in Node: the Pascaline's long carries, the engine's staggered set-up, Note G's result, the planimeter's areas.
 
 The 3D view is a separate **kinematic model** (in `src/lib/models/`): a list of parts, each made of one or more meshes, and a `pose` function that, given the logical state (a wheel's position in digits, a lever's lift, a crank's angle), writes the position of every part. A pose function is a flat sequence of writes into one array of matrices, in the order the mechanism transmits motion: input wheel, shaft, crown wheel, pinion, drum. Because the logical model decides everything, the 3D view can never disagree with the readout beside it.
 
@@ -20,10 +20,10 @@ Every part is generated from numbers when the page needs it (`src/lib/gl/mesh.ts
 
 `src/lib/gl/renderer.ts` draws with WebGL2:
 
-- **Instancing.** Every (mesh, material) pair is one draw call, however many parts share it: the Pascaline's 75 parts take about 15 draws. Each frame writes all the parts' matrices into one array and uploads it in one call.
-- **Shadows.** A depth map rendered from the light gives soft shadows (nine filtered samples), and a floor under each machine catches them and fades into the page.
-- **Materials.** Brass, steel and iron are lit metals reflecting a simple studio (a gradient, an overhead soft box, a front soft box and a strip light); wood has a procedural grain.
-- **Two looks.** *Brass* is the lit rendering; *Drawing* is an engineering drawing, flat fills with ink outlines drawn by the inverted-hull method, in the page's colours: cream and ink by day, a cyanotype by night.
+- **Instancing.** Every (mesh, material) pair is one draw call, however many parts share it: the Pascaline's 127 parts take about 30 draws for each of the shadow, depth and colour passes. Each frame writes all the parts' matrices into one array and uploads it in one call.
+- **Shadows.** A depth map rendered from the light gives soft shadows that widen with distance from the part that casts them, and a floor under each machine catches them and fades into the page. A second, half-size depth image gives *ambient occlusion*: gaps and corners, which light reaches from few directions, are drawn darker.
+- **Materials.** Brass, steel and iron are lit by a standard physically based model and reflect a small studio described by a formula (four soft boxes, a horizon and the table), blurred by the roughness of the metal. Faces turned on a lathe stretch the highlight along the radius, as real ones do. Wood has procedural growth rings and pores. Every edge is slightly chamfered, because a perfectly sharp edge catches no light.
+- **Two looks.** *Brass* is the lit rendering; *Drawing* is an engineering drawing, flat fills with a heavy outline drawn by the inverted-hull method and finer lines along the edges that the mesh builders record, hatched on the shaded side, in the page's colours: cream and ink by day, a cyanotype by night.
 - **Picking.** Tapping a part casts a ray through the pixel and tests it against each part's bounding sphere, then its triangles, on the CPU.
 
 ## The performance budget

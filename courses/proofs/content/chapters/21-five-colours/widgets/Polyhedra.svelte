@@ -11,6 +11,8 @@
     v: V3[];
     f: number[][];
     note: string;
+    /** Every so many faces bound a convex piece of the solid (absent: the whole solid is convex). */
+    piece?: number;
   }
   const phi = (1 + Math.sqrt(5)) / 2;
 
@@ -27,7 +29,7 @@
       f.push([I(0, 0, c), I(1, 0, c), I(1, 0, c + 1), I(0, 0, c + 1)]); // outer wall
       f.push([I(0, 1, c), I(0, 1, c + 1), I(1, 1, c + 1), I(1, 1, c)]); // inner wall
     }
-    return { name: 'Picture frame', v, f, note: 'A polyhedron with a hole. V − E + F = 0. Lakatos’s first “monster”: is it a counterexample, or not a polyhedron at all?' };
+    return { name: 'Picture frame', v, f, piece: 4, note: 'A polyhedron with a hole. V − E + F = 0. Lakatos’s first “monster”: is it a counterexample, or not a polyhedron at all?' };
   }
   function twinTetra(): Solid {
     const t: V3[] = [
@@ -39,6 +41,7 @@
     const u: V3[] = t.slice(1).map(([x, y, z]) => [-x, -y, z]);
     return {
       name: 'Two tetrahedra at a vertex',
+      piece: 4,
       v: [...t, ...u],
       f: [
         [0, 1, 2],
@@ -157,11 +160,31 @@
   const C = 150;
   const proj = $derived(S.v.map((p) => rot(p)));
   const scale = $derived(R / Math.max(...S.v.map(([x, y, z]) => Math.hypot(x, y, z))));
-  const faces = $derived(
-    S.f
-      .map((face) => ({ face, z: face.reduce((s, i) => s + proj[i]![2], 0) / face.length }))
-      .sort((a, b) => a.z - b.z),
-  );
+  // A face looks at the reader if its normal, taken away from the middle of its convex piece, points to them.
+  // Far faces are painted first; each face brings its own edges, so nearer faces cover what is behind them.
+  const LIGHT: V3 = [-0.42, 0.72, 0.55];
+  const faces = $derived.by(() => {
+    const mean = (ids: number[]): V3 => [0, 1, 2].map((k) => ids.reduce((s, i) => s + proj[i]![k]!, 0) / ids.length) as V3;
+    const size = S.piece ?? S.f.length;
+    const middles = Array.from({ length: S.f.length / size }, (_, k) => mean([...new Set(S.f.slice(k * size, (k + 1) * size).flat())]));
+    return S.f
+      .map((face, k) => {
+        const [a, b, c] = [proj[face[0]!]!, proj[face[1]!]!, proj[face[2]!]!];
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as V3;
+        const w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as V3;
+        let n: V3 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const mid = mean(face);
+        const o = middles[Math.floor(k / size)]!;
+        const len = Math.hypot(...n) * (n[0] * (mid[0] - o[0]) + n[1] * (mid[1] - o[1]) + n[2] * (mid[2] - o[2]) < 0 ? -1 : 1);
+        n = [n[0] / len, n[1] / len, n[2] / len];
+        const lit = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+        // from the blue mixed with black (turned away from the light) to the blue mixed with white (facing it)
+        const fill = `color-mix(in oklab, var(--byrne-blue) ${Math.round(78 - 34 * Math.abs(lit - 0.35))}%, ${lit < 0.35 ? '#0b1626' : '#ffffff'})`;
+        return { face, z: mid[2], front: n[2] > 1e-6, fill };
+      })
+      .sort((a, b) => Number(a.front) - Number(b.front) || a.z - b.z);
+  });
+  const frontVertex = $derived(new Set(faces.filter((f) => f.front).flatMap((f) => f.face)));
   const P = (i: number) => `${(C + proj[i]![0] * scale).toFixed(1)},${(C - proj[i]![1] * scale).toFixed(1)}`;
   const chi = $derived(S.v.length - edges.length + S.f.length);
 </script>
@@ -187,14 +210,11 @@
       }}
       onpointerup={() => (drag = null)}
     >
-      {#each faces as { face }, k (k)}
-        <polygon points={face.map(P).join(' ')} class="face" />
-      {/each}
-      {#each edges as [a, b] (a + '-' + b)}
-        <line x1={C + proj[a]![0] * scale} y1={C - proj[a]![1] * scale} x2={C + proj[b]![0] * scale} y2={C - proj[b]![1] * scale} class="edge" />
+      {#each faces as f, k (k)}
+        <polygon points={f.face.map(P).join(' ')} class="face" class:front={f.front} style:fill={f.front ? f.fill : null} />
       {/each}
       {#each proj as p, i (i)}
-        <circle cx={C + p[0] * scale} cy={C - p[1] * scale} r="3.5" class="vert" />
+        <circle cx={C + p[0] * scale} cy={C - p[1] * scale} r={frontVertex.has(i) ? 4.5 : 3} class="vert" class:back={!frontVertex.has(i)} />
       {/each}
     </svg>
     <div class="counts num">
@@ -244,15 +264,25 @@
     cursor: grab;
   }
   .face {
-    fill: color-mix(in srgb, var(--byrne-blue) 22%, transparent);
-    stroke: none;
-  }
-  .edge {
+    fill: color-mix(in srgb, var(--byrne-blue) 9%, transparent);
     stroke: var(--byrne-ink);
-    stroke-width: 1.5;
+    stroke-width: 1.1;
+    stroke-dasharray: 3 4;
+    stroke-linejoin: round;
+  }
+  .face.front {
+    /* a little glass, so that the hidden edges and corners can still be counted */
+    fill-opacity: 0.8;
+    stroke-width: 1.8;
+    stroke-dasharray: none;
   }
   .vert {
     fill: var(--byrne-red);
+    stroke: var(--surface);
+    stroke-width: 1;
+  }
+  .vert.back {
+    opacity: 0.6;
   }
   .counts {
     font-size: 1rem;

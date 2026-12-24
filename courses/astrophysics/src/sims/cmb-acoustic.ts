@@ -50,7 +50,7 @@ export default defineSim({
         for (let n = 1; n <= 3; n++) right.vline(n, { label: n === 1 ? 'k r_s = π' : `${n}π`, color: pal.faint });
         right.fn((k) => thetaD(k, Math.max(tau, 1e-3)) ** 2, { color: pal.accent, width: 2 });
         MODES.forEach((kap, i) => right.point(kap, thetaD(kap, tau) ** 2, { color: pal.series[i % 5], r: 4.5 }));
-        right.text(tau >= 1 ? 'odd peaks (compressions) taller when R > 0' : `η/η* = ${tau.toFixed(2)}`, right.m.l + 8, right.m.t + 14, { color: pal.muted });
+        right.text(tau >= 1 ? 'odd peaks (compressions) taller when R > 0' : `η/η* = ${tau.toFixed(2)}`, right.m.l + 8, right.m.t + right.ph - 10, { color: pal.muted });
       });
       rRatio.set(fmt(((1 + 6 * R) / 1) ** 2, 3));
     }

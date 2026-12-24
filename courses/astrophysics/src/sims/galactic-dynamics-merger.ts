@@ -40,6 +40,7 @@ const COUNTS = [32768, 131072, 262144, 524288];
 const SOURCES: Record<number, number> = { 32768: 8192, 131072: 4096, 262144: 2048, 524288: 1024 };
 const EPS = 0.12;      // Plummer softening: 360 pc
 const DT = 0.05;       // 0.55 Myr
+const SPACE = [0.03, 0.035, 0.055];
 
 export default defineSim({
   gpu: true,
@@ -129,6 +130,7 @@ export default defineSim({
         pointSize: 0.06, minPx: 0.9 * stage.dpr,
         brightness: 0.16 * Math.pow(131072 / N, 0.8) * (stage.dpr > 1.5 ? 1 : 1.6),
         colorMode, speedScale: 1 / 2.4,
+        post: { exposure: 1.5, bloom: 0.5, bg: SPACE },
       });
       device.queue.submit([enc.finish()]);
 
@@ -143,11 +145,12 @@ export default defineSim({
     // With no fixed-step callback, Loop calls render() every animation frame while visible; the GPU
     // physics substeps are encoded inside render() so physics and drawing share one command buffer.
     const loop = new Loop(null, render);
+    loop.maxFps = 60; // a fixed number of steps per frame: 120 Hz screens must not run the galaxies twice as fast
     stage.onResize(() => { eng.resize(stage.canvas.width, stage.canvas.height); loop.invalidate(); });
 
     // ---------------------------------------------------------------- controls
     const panel = new Panel(host);
-    panel.playPause(() => paused, (p) => { paused = p; });
+    panel.playPause(() => paused, (p) => { paused = loop.paused = p; });
     panel.button('Reset', () => reset());
     panel.select('Scenario', (Object.keys(PRESETS) as PresetId[]).map((k) => ({ value: k, label: PRESETS[k].label })), presetId, (v) => {
       presetId = v; q = PRESETS[v].q; rp = PRESETS[v].rp;

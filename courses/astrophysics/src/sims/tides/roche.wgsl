@@ -110,18 +110,58 @@ fn vsBg(@builtin(vertex_index) vi: u32) -> VOut {
   return o;
 }
 
+const SUN = vec3f(0.70, 0.52, 0.49); // unit vector towards the light, above the orbital plane
+
+fn hash2(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn noise2(p: vec2f) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2f(1.0, 0.0)), u.x), mix(hash2(i + vec2f(0.0, 1.0)), hash2(i + vec2f(1.0, 1.0)), u.x), u.y);
+}
+
+/// How much sunlight reaches a point of the orbital plane: 0 deep in the planet's shadow.
+fn sunlight(p: vec2f) -> f32 {
+  let along = dot(vec3f(p, 0.0), SUN);
+  if (along > 0.0) { return 1.0; }
+  return smoothstep(0.94, 1.06, sqrt(max(dot(p, p) - along * along, 0.0)) / pr.Rp);
+}
+
 @fragment
 fn fsBg(in: VOut) -> @location(0) vec4<f32> {
   let r = length(in.world);
   let px = 2.0 * pr.viewHalf / pr.heightPx; // world units per pixel
   var col = vec4(0.0, 0.0, 0.0, 0.0);
-  // Planet disk, limb-darkened, with a soft terminator toward the lower left.
-  let edge = clamp((pr.Rp - r) / px, 0.0, 1.0);
+  // Sparse background stars, one per grid cell at most.
+  let g = in.clip.xy / 26.0;
+  let c = floor(g);
+  let h = hash2(c);
+  if (h > 0.72) {
+    let d = (fract(g) - 0.5 - 0.6 * (vec2f(hash2(c + 3.7), hash2(c + 8.3)) - 0.5)) * 26.0;
+    let b = pow((h - 0.72) / 0.28, 4.0);
+    col = vec4(vec3f(0.85, 0.9, 1.0) * (0.14 + 0.7 * b) * exp(-dot(d, d) * (1.4 - 0.8 * b)), 0.0);
+  }
+  // The planet, seen from above its pole: a banded gas giant lit from the upper right.
+  let edge = clamp((pr.Rp - r) / px + 0.5, 0.0, 1.0);
   if (edge > 0.0) {
-    let mu = sqrt(max(0.0, 1.0 - (r / pr.Rp) * (r / pr.Rp)));
-    let lit = 0.35 + 0.65 * clamp(0.6 + 0.5 * dot(in.world / pr.Rp, vec2(0.6, 0.5)), 0.0, 1.0);
-    let base = vec3(0.32, 0.46, 0.66) * (0.55 + 0.45 * mu) * lit;
-    col = vec4(base * edge, edge);
+    let q = in.world / pr.Rp;
+    let n = vec3f(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+    let co = acos(min(length(q), 1.0)) * 0.63662; // latitude: 1 at the pole, 0 at the equator (the limb)
+    let a = atan2(q.y, q.x);
+    let swirl = noise2(vec2f(cos(a), sin(a)) * 5.0 + co * 9.0) - 0.5;
+    let band = 0.5 + 0.5 * sin(co * 30.0 + 1.1 * swirl + 2.0 * sin(co * 11.0));
+    let fine = noise2(vec2f(co * 70.0, 3.0)) * 0.6 + 0.4 * noise2(vec2f(co * 150.0, a * 3.0));
+    var base = mix(vec3f(0.62, 0.44, 0.27), vec3f(0.93, 0.82, 0.62), clamp(0.75 * band + 0.45 * fine - 0.1, 0.0, 1.0));
+    base = mix(base, vec3f(0.42, 0.47, 0.52), smoothstep(0.72, 0.95, co) * 0.8); // bluer polar haze
+    let l = dot(n, SUN);
+    let day = smoothstep(-0.12, 1.0, l);
+    let limb = mix(0.55, 1.0, sqrt(n.z));
+    let rim = pow(1.0 - n.z, 4.0) * smoothstep(-0.1, 0.6, l) * 0.35;
+    col = mix(col, vec4(base * (0.035 + 1.2 * day) * limb + vec3f(0.95, 0.85, 0.65) * rim, 1.0), edge);
+  } else {
+    // a breath of atmosphere just outside the lit limb
+    let l = dot(vec3f(in.world / r, 0.0), SUN);
+    col += vec4(vec3f(0.9, 0.75, 0.5) * exp(-(r - pr.Rp) * 34.0 / pr.Rp) * max(l, 0.0) * 0.45, 0.0);
   }
   // Roche limits, dashed by angle: fluid (red) and rigid (fainter).
   let ang = atan2(in.world.y, in.world.x);
@@ -139,6 +179,8 @@ struct PVOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) uv: vec2<f32>,
   @location(1) tone: vec3<f32>,
+  @location(2) @interpolate(flat) sun: f32,
+  @location(3) @interpolate(flat) ball: f32,
 };
 
 @vertex
@@ -154,16 +196,20 @@ fn vsPts(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> PV
   var o: PVOut;
   o.clip = vec4(world.x / (pr.viewHalf * pr.aspect), world.y / pr.viewHalf, 0.0, 1.0);
   o.uv = c;
-  // Rock tones: grey-brown with per-grain variation.
+  // Rock and dirty ice, with per-grain variation.
   let h = hash(ii);
-  o.tone = mix(vec3(0.50, 0.45, 0.40), vec3(0.86, 0.80, 0.70), h);
+  o.tone = mix(vec3(0.42, 0.36, 0.31), vec3(0.95, 0.91, 0.84), h * h);
+  // Grains of a pixel or two overlap: shade each as a ball only where it is big enough to be seen as one.
+  o.ball = smoothstep(1.5, 4.0, 1.15 * radius(ii) / px);
+  o.sun = sunlight(pIn[ii].pos);
   return o;
 }
 
 @fragment
 fn fsPts(in: PVOut) -> @location(0) vec4<f32> {
-  let d = length(in.uv);
-  let a = clamp((1.0 - d) * 3.0, 0.0, 1.0);
-  let shade = 1.0 - 0.35 * d + 0.15 * (in.uv.y - in.uv.x) * 0.5;
-  return vec4(in.tone * shade * a, a);
+  let d2 = dot(in.uv, in.uv);
+  if (d2 > 1.0) { discard; }
+  let a = clamp((1.0 - sqrt(d2)) * 4.0, 0.0, 1.0);
+  let lit = max(dot(vec3f(in.uv, sqrt(1.0 - d2)), SUN), 0.0);
+  return vec4(in.tone * (0.07 + 1.15 * mix(0.62, lit, in.ball) * in.sun) * a, a);
 }
